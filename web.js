@@ -93,6 +93,31 @@
   const ponerL = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch {} };
   const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  // La extensión de la tienda no tiene su puente aquí dentro: se habla con ella por un puerto y se pasa a los
+  // mismos avisos. (chrome.runtime solo existe en la página si hay una extensión que admite squadmeet.app.)
+  const EXTENSION = 'hnmjiheaaadglbiocheafgeiecooibji';
+  let puerto = null;
+  const abrirPuerto = () => {
+    if (puerto || !(window.chrome && chrome.runtime && chrome.runtime.connect)) return puerto;
+    try {
+      puerto = chrome.runtime.connect(EXTENSION, { name: 'squadmeet' });
+      puerto.onMessage.addListener((m) => {
+        if (VALIDO.test(m.dispositivo || '')) ponerL(CLAVE_D, m.dispositivo);
+        ponerL(CLAVE_C, m.correo || '');
+        window.postMessage({ tipo: 'squadmeet:puente', motivo: m.motivo, dispositivo: m.dispositivo, correo: m.correo }, location.origin);
+      });
+      puerto.onDisconnect.addListener(() => { void chrome.runtime.lastError; puerto = null; });
+    } catch { puerto = null; }
+    return puerto;
+  };
+  const preguntar = () => { const p = abrirPuerto(); if (p) p.postMessage({ tipo: 'squadmeet:puente?', dispositivo: dispositivo(), correo: leerL(CLAVE_C) }); };
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || !/^squadmeet:(puente\?|correo|pro)$/.test(e.data.tipo)) return;
+    if (e.data.tipo === 'squadmeet:puente?') preguntar();
+    else { const p = abrirPuerto(); if (p) p.postMessage(e.data); }
+  });
+  // El navegador duerme la extensión al rato: al volver a la pestaña se pregunta otra vez.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !puerto) preguntar(); });
   let conExtension = false;
   const puente = new Promise((res) => {
     window.addEventListener('message', (e) => {
