@@ -1,10 +1,9 @@
 // Portada: pestañas de instalación, botón principal según el navegador, códigos QR para abrir la guía
 // en el móvil desde el ordenador y el botón de favoritos (marcador) para el ordenador.
 (() => {
-  // Enlaces de las tiendas: se rellenan cuando cada una publica la extensión. Mientras estén vacíos,
-  // la portada explica cómo instalarla a mano.
+  // Enlaces de las tiendas: se rellenan cuando cada una publica la extensión. Edge instala desde la de Chrome.
   const TIENDAS = {
-    chrome: '',
+    chrome: 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji',
     edge: '',
     firefox: '',
   };
@@ -16,16 +15,19 @@
   const NOMBRES = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox' };
 
   const ua = navigator.userAgent;
-  const navegador = /Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox' : 'chrome';
+  const navegador = /Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox' : /Chrome\//.test(ua) ? 'chrome' : 'otro';
+  // Safari y Firefox en el ordenador (sin su tienda) van a la sección de instalar, donde está el favorito.
+  const suTienda = TIENDAS[navegador] || (navegador === 'edge' ? TIENDAS.chrome : '');
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
   const movil = ios || android || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 700);
 
-  // Tiendas: botones para las que ya tienen la extensión, el de tu navegador primero.
+  // Tiendas: botones para las que ya tienen la extensión, el de tu navegador primero. (El de Chrome ya va en
+  // la página, por si no carga este script.)
   const disponibles = Object.keys(TIENDAS).filter((t) => TIENDAS[t]).sort((a, b) => (b === navegador) - (a === navegador));
-  if (disponibles.length) {
-    document.getElementById('pc-tiendas').hidden = false;
+  if (disponibles.length > 1) {
     const caja = document.getElementById('tiendas');
+    caja.textContent = '';
     disponibles.forEach((t, i) => {
       const a = document.createElement('a');
       a.className = `boton ${i ? '' : 'primario'}`;
@@ -34,8 +36,6 @@
       a.textContent = T.anadir(NOMBRES[t]);
       caja.appendChild(a);
     });
-    // Con la tienda de Chrome ya no hace falta la instalación a mano.
-    document.getElementById('pc-manual').hidden = !!TIENDAS.chrome;
   }
   if (TIENDAS.firefox) {
     document.getElementById('android-firefox').hidden = false;
@@ -46,8 +46,8 @@
   for (const cta of document.querySelectorAll('[data-cta]')) {
     if (movil) {
       if (!cta.closest('.cabecera')) cta.textContent = T.movil;
-    } else if (TIENDAS[navegador]) {
-      cta.href = TIENDAS[navegador];
+    } else if (suTienda) {
+      cta.href = suTienda;
       cta.rel = 'noopener';
       if (!cta.closest('.cabecera')) cta.textContent = T.anadir(NOMBRES[navegador]);
     }
@@ -76,6 +76,16 @@
     });
   }
   if (movil) elegir(document.getElementById(ios ? 't-iphone' : 't-android'));
+
+  // Desde «Ya eres Pro» se llega a la versión con Pro abierta (en el móvil el favorito ya trae Pro).
+  const verPro = () => {
+    const d = document.getElementById(ingles ? 'install-pro' : 'instalar-pro');
+    if (location.hash !== `#${d.id}`) return;
+    if (!movil) { elegir(document.getElementById('t-pc')); d.open = true; }
+    (movil ? d.closest('section') : d).scrollIntoView();
+  };
+  window.addEventListener('hashchange', verPro);
+  verPro();
 
   // Favorito (marcador) para el ordenador: carga squad.js en la página en la que estés.
   const script = new URL('/squad.js', location.href).href;

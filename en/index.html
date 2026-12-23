@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/icono-180.png">
 <link rel="preload" href="/fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/estilo.css?v=94cc60a8dc">
+<link rel="stylesheet" href="/estilo.css?v=4cc12bc160">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"SquadMeet","applicationCategory":"CommunicationApplication","operatingSystem":"Chrome, Edge, Firefox, Android, iOS","offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Free"},{"@type":"Offer","price":"1.99","priceCurrency":"EUR","name":"Pro monthly","url":"https://whop.com/checkout/plan_nXgHfaiVsqu9Y"},{"@type":"Offer","price":"5.00","priceCurrency":"EUR","name":"Pro forever","url":"https://whop.com/checkout/plan_VjVTROd0UvfMZ"}],"description":"You and your friends in the same picture. They just open a link.","url":"https://squadmeet.app/en/","inLanguage":"en"}</script>
 </head>
 <body>
@@ -99,20 +99,21 @@
       </div>
 
       <div id="pc" class="panel-instalar" role="tabpanel" aria-labelledby="t-pc">
-        <div class="tarjeta" id="pc-tiendas" hidden>
+        <div class="tarjeta" id="pc-tiendas">
           <h3>Extension for Chrome and Edge <span class="etiqueta">Recommended</span></h3>
           <p>One-click install and it updates itself. Then go to ome.tv: the panel shows up at the top right.</p>
-          <div class="acciones" id="tiendas"></div>
-        </div>
-        <div class="tarjeta" id="pc-manual">
-          <h3>Extension for Chrome and Edge</h3>
-          <p id="pc-pronto">Coming soon to the Chrome Web Store. Meanwhile, install it like this:</p>
-          <ol class="lista">
-            <li><strong>Download the extension</strong> and unzip it into a folder you won’t delete.<br><a class="boton primario pequeno" href="/squadmeet-extension.zip" download>Download extension</a></li>
-            <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
-            <li>Press <strong>Load unpacked</strong> and pick the folder.</li>
-            <li>Go to <strong>ome.tv</strong>: the SquadMeet panel shows up at the top right.</li>
-          </ol>
+          <div class="acciones" id="tiendas"><a class="boton primario" href="https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji" rel="noopener">Add to Chrome, it’s free</a></div>
+          <!-- Solo hasta que la tienda tenga la 1.7.0: la 1.4.0 no tiene cuentas y no reconoce el Pro de Whop. -->
+          <details class="otra" id="install-pro">
+            <summary>Have Pro? Install this version</summary>
+            <p class="nota">The store version doesn’t recognize Pro yet; we’re updating it. Meanwhile, use this one with Pro (remove the store version first):</p>
+            <ol class="lista">
+              <li><strong>Download the extension</strong> and unzip it into a folder you won’t delete.<br><a class="boton pequeno" href="/squadmeet-extension.zip" download>Download extension</a></li>
+              <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
+              <li>Press <strong>Load unpacked</strong> and pick the folder.</li>
+              <li>Go to <strong>ome.tv</strong>: the SquadMeet panel shows up at the top right.</li>
+            </ol>
+          </details>
           <details class="otra">
             <summary>Nothing to install? Use a bookmark button</summary>
             <p class="nota">Drag this button to your bookmarks bar and press it every time you go to ome.tv: <a class="boton pequeno arrastrable" id="marcador-pc" href="#">SquadMeet</a></p>
@@ -221,7 +222,7 @@
   <p id="cookies-d">We use Google Analytics to know how many people visit the site and which pages help them. It only turns on if you accept. <a href="/en/cookies/">Learn more</a>.</p>
   <div class="botones"><button class="boton pequeno" type="button" data-cookies="no">Reject</button><button class="boton primario pequeno" type="button" data-cookies="si">Accept</button></div>
 </section>
-<script src="/portada.js?v=e711b489de"></script>
-<script src="/web.js?v=fe9981c2b5"></script>
+<script src="/portada.js?v=2bac30b84e"></script>
+<script src="/web.js?v=aeeaaed554"></script>
 </body>
 </html>

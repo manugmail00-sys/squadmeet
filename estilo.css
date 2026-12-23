@@ -133,7 +133,7 @@ ol.lista > li { counter-increment: n; position: relative; padding-left: 44px; co
 ol.lista > li::before { content: counter(n); position: absolute; left: 0; top: -1px; width: 30px; height: 30px; display: grid; place-items: center; font: 400 15px/1 var(--titulo); color: var(--tinta); background: var(--amarillo); border: 2px solid var(--tinta); border-radius: 9px; }
 ol.lista strong { color: var(--tinta); }
 ol.lista .boton { margin-top: 12px; }
-details.otra { margin-top: 20px; border-top: 2px dashed var(--tinta); padding-top: 16px; }
+details.otra { scroll-margin-top: 90px; margin-top: 20px; border-top: 2px dashed var(--tinta); padding-top: 16px; }
 details.otra summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .arrastrable { cursor: grab; }
 .qr { display: flex; gap: 18px; align-items: center; margin-top: 18px; }
