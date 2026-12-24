@@ -94,14 +94,29 @@
   enlacePc.href = marcador;
   enlacePc.addEventListener('click', (e) => e.preventDefault());
 
-  // Precio de Navidad: tacha los días que ya han pasado (hora de España) y, al acabar el 31, quita la oferta.
-  const navidad = document.querySelectorAll('[data-navidad]');
-  if (navidad.length) {
-    const acaba = (dia) => Date.parse(`2026-12-${dia}T23:59:59+01:00`);
-    for (const li of document.querySelectorAll('[data-dia]')) li.classList.toggle('pasado', Date.now() > acaba(li.dataset.dia));
-    if (Date.now() > acaba(31)) {
-      navidad.forEach((e) => e.remove());
-      document.querySelectorAll('.con-luces').forEach((e) => e.classList.remove('con-luces'));
-    }
+  // Precio de Navidad: cuenta atrás hasta el 31 a las 23:59:59 (hora de España); al acabar, quita la oferta.
+  const reloj = document.querySelector('.navi-reloj');
+  if (reloj) {
+    const FIN = Date.parse('2026-12-31T23:59:59+01:00');
+    const U = ingles ? [['day', 'days'], ['hour', 'hours'], ['min', 'min']] : [['día', 'días'], ['hora', 'horas'], ['min', 'min']];
+    const cajas = [...reloj.children];
+    const queda = document.querySelector('.navi-barra .queda');
+    let cada;
+    const pintar = () => {
+      const min = Math.floor((FIN - Date.now()) / 60000);
+      if (min < 0) {
+        clearInterval(cada);
+        document.querySelectorAll('[data-navidad]').forEach((e) => e.remove());
+        document.querySelectorAll('.con-luces').forEach((e) => e.classList.remove('con-luces'));
+        return;
+      }
+      const v = [Math.floor(min / 1440), Math.floor(min / 60) % 24, min % 60];
+      cajas.forEach((c, i) => { c.firstElementChild.textContent = v[i]; c.lastElementChild.textContent = U[i][v[i] === 1 ? 0 : 1]; });
+      reloj.hidden = false;
+      queda.textContent = ingles ? 'Ends in ' : 'Acaba en ';
+      v.forEach((n, i) => { const b = document.createElement('b'); b.textContent = n; queda.append(b, ` ${i ? ['', 'h', 'min'][i] : U[0][n === 1 ? 0 : 1]} `); });
+    };
+    cada = setInterval(pintar, 5000);
+    pintar();
   }
 })();
