@@ -333,6 +333,7 @@ function iniciarSquad() {
       agotadoTitulo: 'Se ha acabado tu tiempo gratis de hoy',
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
+      ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 6,99 €', ofertaComprar: 'Comprar por 5 €', ofertaMes: '1,99 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
       proSiempre: '5 €', proSiempreSub: 'para siempre', proMensual: '1,99 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
@@ -438,6 +439,7 @@ function iniciarSquad() {
       agotadoTitulo: 'Your free time for today is up',
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
+      ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €6.99 on January 1', ofertaComprar: 'Buy for €5', ofertaMes: '€1.99 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
       proSiempre: '€5', proSiempreSub: 'forever', proMensual: '€1.99', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
@@ -2259,6 +2261,15 @@ a.boton.oscuro { color: var(--papel); }
 .plan-mini { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: auto; padding: 8px 6px; text-align: center; line-height: 1.15; }
 .plan-mini b { font-size: 17px; font-weight: 900; }
 .plan-mini small { font-size: 11.5px; font-weight: 700; }
+.oferta { position: relative; margin-top: 13px; padding: 30px 12px 12px; display: flex; flex-direction: column; gap: 9px; background: var(--amarillo); border: 3px solid var(--tinta); border-radius: 13px; }
+.oferta .luces { position: absolute; left: 0; top: -1px; width: 100%; height: auto; pointer-events: none; }
+.oferta .lema { position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; background: var(--verde); border: 2px solid var(--tinta); border-radius: 7px; padding: 2px 9px; font-size: 13px; font-weight: 900; }
+.oferta .precio { margin: 0; display: flex; align-items: baseline; gap: 7px; font-weight: 700; font-size: 14px; }
+.oferta .precio b { font-size: 34px; line-height: 1; font-weight: 900; letter-spacing: -.03em; }
+.oferta .sube { margin: 0 -12px; padding: 6px 12px; background: var(--verde); border-block: 2px solid var(--tinta); font-size: 13.5px; font-weight: 800; }
+.oferta .cuenta { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.oferta .cuenta span { display: grid; justify-items: center; background: var(--tinta); color: var(--papel); border-radius: 8px; padding: 6px 2px 5px; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.oferta .cuenta b { font-size: 20px; line-height: 1.1; font-weight: 900; color: var(--amarillo); font-variant-numeric: tabular-nums; }
 .ventajas { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--tinta-2); }
 .ventajas li::before { content: "✓ "; font-weight: 900; color: var(--tinta); }
 
@@ -2614,6 +2625,24 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     }
     return `<p class="nota">${t.proActivo('siempre')}</p>${lineaCuenta()}`;
   }
+  // Precio de Navidad: mientras dure, el muro (también al acabarse el tiempo gratis) enseña la oferta con su cuenta
+  // atrás. Al acabar el 31 (hora de España) vuelve solo a los precios de siempre: antes hay que subir el de Whop.
+  const OFERTA_FIN = Date.parse('2026-12-31T23:59:59+01:00');
+  const minutosOferta = () => Math.floor((OFERTA_FIN - Date.now()) / 60000);
+  let ofertaPintada = -1;
+  function vistaOferta() {
+    const m = ofertaPintada = minutosOferta();
+    const v = [Math.floor(m / 1440), Math.floor(m / 60) % 24, m % 60];
+    return `<div class="oferta">
+        <svg class="luces" viewBox="0 0 360 36" aria-hidden="true"><path d="M0 4q20 10 40 7t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40-7" fill="none" stroke="#141210" stroke-width="3"/><path d="M20 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="20" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/><path d="M60 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="60" cy="26" rx="6.5" ry="8" fill="#2fd38a" stroke="#141210" stroke-width="3"/><path d="M100 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="100" cy="22" rx="6.5" ry="8" fill="#5b8cff" stroke="#141210" stroke-width="3"/><path d="M140 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="140" cy="26" rx="6.5" ry="8" fill="#ffffff" stroke="#141210" stroke-width="3"/><path d="M180 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="180" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/><path d="M220 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="220" cy="26" rx="6.5" ry="8" fill="#2fd38a" stroke="#141210" stroke-width="3"/><path d="M260 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="260" cy="22" rx="6.5" ry="8" fill="#5b8cff" stroke="#141210" stroke-width="3"/><path d="M300 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="300" cy="26" rx="6.5" ry="8" fill="#ffffff" stroke="#141210" stroke-width="3"/><path d="M340 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="340" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/></svg><span class="lema">${t.ofertaLema}</span>
+        <p class="precio"><b>${t.proSiempre}</b> ${t.proSiempreSub}</p>
+        <p class="sube">${t.ofertaSube}</p>
+        <p class="cuenta" role="timer">${v.map((n, i) => `<span><b>${n}</b>${t.ofertaUnidades[i][n === 1 ? 0 : 1]}</span>`).join('')}</p>
+        <button class="boton oscuro" data-accion="pagar" data-plan="siempre">${t.ofertaComprar}</button>
+      </div>
+      <button class="boton secundario" data-accion="pagar" data-plan="mensual">${t.ofertaMes}</button>`;
+  }
+  setInterval(() => { if (raiz && raiz.querySelector('.oferta') && minutosOferta() !== ofertaPintada) pintarPanel(); }, 5000);
   function vistaMuro() {
     // Pagar en Whop (con la cuenta; si no hay, primero se entra) y Pro se activa solo.
     const planes = [
@@ -2621,14 +2650,16 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       `<button class="boton primario plan-mini" data-accion="pagar" data-plan="mensual"><b>${t.proMensual}</b><small>${t.proMensualSub}</small></button>`,
     ].join('');
     const campoCorreo = `<p class="nota">${plan.cuenta && correoGuardado() ? t.pagarasCon(esc(correoGuardado())) : t.entraParaComprar}</p>${mensajeClave ? `<p class="error">${esc(mensajeClave)}</p>` : ''}`;
-    const agotadoHoy = sinTiempo();
+    const agotadoHoy = sinTiempo(), oferta = minutosOferta() >= 0;
+    const invitar = plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="invitar" data-red="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>${filaRedes(false)}`;
+    const ventajas = `<ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>`;
     return `<div class="muro">
       ${agotadoHoy ? `<h2>${t.agotadoTitulo}</h2><p class="texto">${plan.extra ? t.agotadoTexto : t.agotadoTextoExtra}</p>` : `<h2>${t.hazPro}</h2>`}
-      ${plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="invitar" data-red="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>${filaRedes(false)}`}
-      <ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>
+      ${oferta ? '' : invitar + ventajas}
       ${campoCorreo}
-      <div class="planes-mini">${planes}</div>
+      ${oferta ? vistaOferta() : `<div class="planes-mini">${planes}</div>`}
       <p class="nota">${t.mensualNota}</p>
+      ${oferta ? ventajas + invitar : ''}
       ${plan.cuenta ? '' : `<button class="boton enlace-texto" data-accion="entrar">${t.yaTienesCuenta}</button>`}
       ${agotadoHoy && !grupo ? '' : `<button class="boton enlace-texto" data-accion="cancelar">${t.cancelar}</button>`}
     </div>`;
