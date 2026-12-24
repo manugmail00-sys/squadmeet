@@ -324,13 +324,15 @@ function iniciarSquad() {
       ruta: 'unirse', precios: '#precios',
       hazPro: 'Hazte Pro',
       tiempoHoy: 'Tiempo gratis de hoy',
-      ganar30: '+30 min: invita por WhatsApp',
-      mensajeWhatsapp: 'Prueba SquadMeet: sales en Ome.tv con tus amigos, todos en la misma imagen. https://squadmeet.app',
+      ganar30: '+30 min: invita por WhatsApp', gana30: '+30 min gratis si invitas a alguien:',
+      invitarPor: (red) => `Invitar por ${red}`, copiarMensaje: 'Copiar el mensaje', otraApp: 'Invitar con otra app',
+      mensajeCopiado: 'Mensaje copiado. Pégalo donde quieras.', pegaInstagram: 'Mensaje copiado. Pégalo en un chat de Instagram.',
+      mensajeInvitar: 'Prueba SquadMeet: sales en Ome.tv con tus amigos, todos en la misma imagen.',
       ultimoMinuto: 'Queda 1 minuto gratis hoy.',
       acabaConversacion: 'Se acabó el tiempo gratis de hoy. Terminad esta conversación: al pasar al siguiente, el grupo se pausa.',
       agotadoTitulo: 'Se ha acabado tu tiempo gratis de hoy',
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
-      agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, gana 30 minutos más o hazte Pro:',
+      agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
       proSiempre: '5 €', proSiempreSub: 'para siempre', proMensual: '1,99 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
@@ -427,13 +429,15 @@ function iniciarSquad() {
       ruta: 'join', precios: 'en/#pricing',
       hazPro: 'Go Pro',
       tiempoHoy: 'Free time today',
-      ganar30: '+30 min: invite on WhatsApp',
-      mensajeWhatsapp: 'Try SquadMeet: go on Ome.tv with your friends, all in the same picture. https://squadmeet.app',
+      ganar30: '+30 min: invite on WhatsApp', gana30: '+30 free min if you invite someone:',
+      invitarPor: (red) => `Invite on ${red}`, copiarMensaje: 'Copy the message', otraApp: 'Invite with another app',
+      mensajeCopiado: 'Message copied. Paste it anywhere.', pegaInstagram: 'Message copied. Paste it in an Instagram chat.',
+      mensajeInvitar: 'Try SquadMeet: go on Ome.tv with your friends, all in the same picture.',
       ultimoMinuto: '1 free minute left today.',
       acabaConversacion: 'Your free time for today is up. Finish this conversation: when you skip to the next one, the group pauses.',
       agotadoTitulo: 'Your free time for today is up',
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
-      agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, get 30 more minutes or go Pro:',
+      agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
       proSiempre: '€5', proSiempreSub: 'forever', proMensual: '€1.99', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
@@ -1692,7 +1696,7 @@ function iniciarSquad() {
   setInterval(() => { if (grupo) { vigilarDesconocido(); recuperarReal(); if (document.visibilityState === 'visible') reanudarAudio(); } }, 700);
 
   // ── Gratis y Pro ───────────────────────────────────────────────────────
-  // Cada día hay 45 minutos gratis con amigos conectados, y 30 más al invitar por WhatsApp. Los cuenta nuestro
+  // Cada día hay 45 minutos gratis con amigos conectados, y 30 más al invitar a alguien (por la red que sea). Los cuenta nuestro
   // servidor (senal/api.js) con un identificador al azar de este navegador; si no se le puede llamar (algunas
   // operadoras bloquean Cloudflare durante el fútbol), se sigue contando aquí. Con Pro no hay límite.
   // La cuenta es el correo (sin contraseñas): se entra con un código que llega por correo (o con Google).
@@ -1900,8 +1904,48 @@ function iniciarSquad() {
     if (pastilla && contando && !anuncio) pastilla.textContent = mmss(restantes());
   }
 
-  async function compartirWhatsapp() {
-    window.open(`https://wa.me/?text=${encodeURIComponent(t.mensajeWhatsapp)}`, '_blank', 'noopener');
+  // Invitar por una red da los 30 minutos (una vez al día). Instagram no deja llevar un mensaje escrito: se copia
+  // y se abre su bandeja, tras un momento para que se lea el aviso. En el móvil, «otra app» abre el menú del sistema.
+  let avisoInvitar = '';
+  function avisarInvitar(texto) {
+    avisoInvitar = texto;
+    if (vozAlta) vozAlta.textContent = texto;
+    pintarPanel();
+    setTimeout(() => { if (avisoInvitar === texto) { avisoInvitar = ''; pintarPanel(); } }, 20000);
+  }
+  async function copiarTexto(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; } catch {}
+    const campo = document.createElement('textarea');
+    campo.value = texto;
+    campo.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(campo);
+    campo.select();
+    let hecho = false;
+    try { hecho = document.execCommand('copy'); } catch {}
+    campo.remove();
+    return hecho;
+  }
+  async function invitar(red) {
+    const url = 'https://squadmeet.app', texto = `${t.mensajeInvitar} ${url}`, e = encodeURIComponent;
+    const abrir = (donde) => window.open(donde, '_blank', 'noopener');
+    if (red === 'mas') {
+      try { await navigator.share({ text: t.mensajeInvitar, url }); } catch { return; }
+    } else if (red === 'instagram' || red === 'copiar') {
+      if (!(await copiarTexto(texto))) return;
+      avisarInvitar(red === 'copiar' ? t.mensajeCopiado : t.pegaInstagram);
+      if (red === 'instagram') {
+        await new Promise((r) => setTimeout(r, 900));
+        abrir('https://www.instagram.com/direct/inbox/');
+      }
+    } else {
+      abrir({
+        whatsapp: `https://wa.me/?text=${e(texto)}`,
+        snapchat: `https://www.snapchat.com/share?link=${e(url)}`,
+        telegram: `https://t.me/share/url?url=${e(url)}&text=${e(t.mensajeInvitar)}`,
+        x: `https://x.com/intent/post?text=${e(texto)}`,
+      }[red]);
+    }
+    if (plan.pro || plan.extra) return;
     try { aplicar(await llamarApi('compartir')); } catch {
       if (!plan.extra) {
         Object.assign(plan, { extra: true, restantes: plan.restantes + EXTRA, limite: plan.limite + EXTRA });
@@ -2039,6 +2083,9 @@ function iniciarSquad() {
   const ICONOS = {
     google: '<svg viewBox="0 0 48 48" aria-hidden="true" class="color"><path fill="#ffc107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#ff3d00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4caf50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976d2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
     marca: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141210"/><rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ffd43b"/><rect x="17" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ff6b57"/><rect x="6.5" y="17" width="8.5" height="8.5" rx="2.4" fill="#5b8cff"/><rect x="17" y="17" width="8.5" height="8.5" rx="2.4" fill="#2fd38a"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.8"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5h.01"/></svg>',
+    snapchat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4c-2.9 0-4.6 2-4.6 4.8v2.3l-1.9.5c.2 1 1 1.5 1.7 1.8-.6 1.7-1.9 2.9-3.7 3.5.4 1 1.5 1.2 2.7 1.3.2.9.5 1.2 1.3 1.1 1.2-.2 1.9-.1 2.7.6.6.5 1.1.7 1.8.7s1.2-.2 1.8-.7c.8-.7 1.5-.8 2.7-.6.8.1 1.1-.2 1.3-1.1 1.2-.1 2.3-.3 2.7-1.3-1.8-.6-3.1-1.8-3.7-3.5.7-.3 1.5-.8 1.7-1.8l-1.9-.5V8.2c0-2.8-1.7-4.8-4.6-4.8z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h4l11 15h-4zM19 4.5l-5.8 6.3M10.8 13.2 5 19.5"/></svg>',
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.4 18.6z"/><path d="M9.2 9.3c.3 2.4 2.6 4.8 5.3 5.3l1-1.3-1.8-1-.9.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.9-1-1.8z"/></svg>',
     enviar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3.5 11l6.5 2.5L12.5 20z"/><path d="m10 13.5 4-4"/></svg>',
     menos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>',
@@ -2174,6 +2221,12 @@ a.boton.oscuro { color: var(--papel); }
 .tiempo .barra { height: 10px; border: 2px solid var(--tinta); border-radius: 99px; overflow: hidden; background: var(--papel); }
 .tiempo .barra i { display: block; height: 100%; background: var(--verde); border-right: 2px solid var(--tinta); }
 .tiempo.poco .barra i { background: var(--coral); }
+.tiempo .gana { font-weight: 700; font-size: 12.5px; }
+.redes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.red { appearance: none; height: 38px; padding: 0; border: 2px solid var(--tinta); border-radius: 10px; background: var(--blanco); color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
+.red.whatsapp { background: var(--verde); }
+.red:hover { background: var(--amarillo); }
+.red svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tiempo .mas, .pase .mas { appearance: none; color: inherit; font-family: inherit; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-weight: 700; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Se acabó el tiempo / Pro */
@@ -2492,6 +2545,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
         <p class="nota">${notaGrupo(conectados)}</p>
         <button class="boton peligro ${confirmar === 'terminar' ? 'confirmar' : ''}" data-accion="terminar">${confirmar === 'terminar' ? t.seguro : t.terminar}</button>`;
     }
+    if (avisoInvitar) cuerpo = `<p class="exito">${esc(avisoInvitar)}</p>${cuerpo}`;
     const html = `
       <section class="tarjeta" aria-label="SquadMeet">
         <header class="cabeza">
@@ -2525,6 +2579,13 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     colocar();
   }
 
+  // Las redes para invitar: la última es copiar el mensaje o, en el móvil, el menú de compartir del sistema.
+  function filaRedes(conWhatsapp) {
+    const redes = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['snapchat', 'Snapchat'], ['telegram', 'Telegram'], ['x', 'X']].slice(conWhatsapp ? 0 : 1);
+    const boton = (red, nombre, icono) => `<button class="red ${red}" data-accion="invitar" data-red="${red}" aria-label="${esc(nombre)}" title="${esc(nombre)}">${icono}</button>`;
+    return `<div class="redes">${redes.map(([red, nombre]) => boton(red, t.invitarPor(nombre), red === 'telegram' ? ICONOS.enviar : ICONOS[red])).join('')}${
+      navigator.share && esMovil() ? boton('mas', t.otraApp, ICONOS.compartir) : boton('copiar', t.copiarMensaje, ICONOS.copiar)}</div>`;
+  }
   // Tiempo gratis de hoy (con un grupo abierto, o antes de crearlo).
   function bloqueTiempo() {
     if (plan.pro) return '';
@@ -2532,7 +2593,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     return `<div class="tiempo ${quedan <= 60 ? 'poco' : ''}">
       <div class="fila"><span>${t.tiempoHoy}</span><span class="reloj">${mmss(quedan)}</span></div>
       <span class="barra"><i style="width:${Math.min(100, (quedan / plan.limite) * 100)}%"></i></span>
-      ${plan.extra ? '' : `<button class="mas" data-accion="whatsapp">${t.ganar30}</button>`}
+      ${plan.extra ? '' : `<span class="gana">${t.gana30}</span>${filaRedes(true)}`}
       <button class="mas" data-accion="muro">${t.hazPro}</button>
       ${plan.cuenta ? '' : `<button class="mas suave" data-accion="entrar">${t.entrar}</button>`}
     </div>`;
@@ -2563,7 +2624,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     const agotadoHoy = sinTiempo();
     return `<div class="muro">
       ${agotadoHoy ? `<h2>${t.agotadoTitulo}</h2><p class="texto">${plan.extra ? t.agotadoTexto : t.agotadoTextoExtra}</p>` : `<h2>${t.hazPro}</h2>`}
-      ${plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>`}
+      ${plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="invitar" data-red="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>${filaRedes(false)}`}
       <ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>
       ${campoCorreo}
       <div class="planes-mini">${planes}</div>
@@ -2644,7 +2705,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     if ((accion === 'crear' || accion === 'reanudar') && sinTiempo()) { vista = 'muro'; muroPorTiempo = true; pintarPanel(); return; }
     if (accion === 'crear') crearGrupo(false);
     else if (accion === 'reanudar') crearGrupo(true);
-    else if (accion === 'whatsapp') compartirWhatsapp();
+    else if (accion === 'invitar') invitar(b.dataset.red);
     else if (accion === 'muro') { vista = 'muro'; mensajeClave = ''; pintarPanel(); }
     else if (accion === 'entrar') { vista = 'entrar'; planPendiente = ''; mensajeClave = ''; pintarPanel(); const c = raiz.querySelector('[data-conservar="correo"]'); if (c) c.focus(); }
     else if (accion === 'pedir-codigo') pedirCodigo();
