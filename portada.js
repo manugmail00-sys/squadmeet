@@ -95,11 +95,10 @@
   enlacePc.addEventListener('click', (e) => e.preventDefault());
 
   // Precio de Navidad: cuenta atrás hasta el 31 a las 23:59:59 (hora de España); al acabar, quita la oferta.
-  const reloj = document.querySelector('.navi-reloj');
-  if (reloj) {
+  const relojes = [...document.querySelectorAll('.navi-reloj')];
+  if (relojes.length) {
     const FIN = Date.parse('2026-12-31T23:59:59+01:00');
     const U = ingles ? [['day', 'days'], ['hour', 'hours'], ['min', 'min']] : [['día', 'días'], ['hora', 'horas'], ['min', 'min']];
-    const cajas = [...reloj.children];
     const queda = document.querySelector('.navi-barra .queda');
     let cada;
     const pintar = () => {
@@ -111,12 +110,40 @@
         return;
       }
       const v = [Math.floor(min / 1440), Math.floor(min / 60) % 24, min % 60];
-      cajas.forEach((c, i) => { c.firstElementChild.textContent = v[i]; c.lastElementChild.textContent = U[i][v[i] === 1 ? 0 : 1]; });
-      reloj.hidden = false;
+      for (const r of relojes) [...r.children].forEach((c, i) => { c.firstElementChild.textContent = v[i]; c.lastElementChild.textContent = U[i][v[i] === 1 ? 0 : 1]; });
+      for (const r of relojes) r.hidden = false;
       queda.textContent = ingles ? 'Ends in ' : 'Acaba en ';
       v.forEach((n, i) => { const b = document.createElement('b'); b.textContent = n; queda.append(b, ` ${i ? ['', 'h', 'min'][i] : U[0][n === 1 ? 0 : 1]} `); });
     };
     cada = setInterval(pintar, 5000);
     pintar();
+  }
+
+  // Pop-up de la oferta: una vez por navegador, a los 8 s o al empezar a bajar. No sale a quien ya es Pro ni a quien
+  // viene a los precios, de instalar o de pagar. El aviso de cookies se aparta mientras está abierto y luego vuelve.
+  const pop = document.querySelector('.navi-pop');
+  const VISTO = 'squadmeet:navidad';
+  const guardado = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const esPro = () => { try { return !!JSON.parse(guardado('squadmeet:cuenta')).pro; } catch { return false; } };
+  if (pop && pop.showModal && !guardado(VISTO) && !/^#(precios|pricing)$/.test(location.hash) && !/[?&](instalada|pagado)=/.test(location.search)) {
+    const llegada = Date.now();
+    const cookies = document.getElementById('aviso-cookies');
+    let mira = 0, tapadas = false;
+    const visto = () => { clearInterval(mira); try { localStorage.setItem(VISTO, '1'); } catch {} };
+    mira = setInterval(() => {
+      const t = Date.now() - llegada;
+      if (!pop.isConnected || esPro()) { clearInterval(mira); return; }
+      if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+      if (t < 8000 && !(t > 2000 && scrollY > innerHeight * 0.35)) return;
+      visto();
+      tapadas = !!cookies && !cookies.hidden;
+      if (tapadas) cookies.hidden = true;
+      pop.showModal();
+      pop.focus();
+    }, 500);
+    pop.addEventListener('close', () => { if (tapadas) cookies.hidden = false; tapadas = false; });
+    pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-cerrar], a')) pop.close(); });
+    // Quien ya ha pulsado un botón de comprar no necesita que se lo ofrezcan.
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[data-plan]')) visto(); });
   }
 })();

@@ -333,8 +333,8 @@ function iniciarSquad() {
       agotadoTitulo: 'Se ha acabado tu tiempo gratis de hoy',
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
-      ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 6,99 €', ofertaComprar: 'Comprar por 5 €', ofertaMes: '1,99 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
-      proSiempre: '5 €', proSiempreSub: 'para siempre', proMensual: '1,99 €', proMensualSub: 'al mes',
+      ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 6,99 €', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '1,99 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
+      proSiempre: '4,99 €', proSiempreSub: 'para siempre', proMensual: '1,99 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
       correoEtiqueta: 'Tu correo (será tu cuenta: úsalo también al pagar)', correoPlaceholder: 'tucorreo@ejemplo.com',
@@ -439,8 +439,8 @@ function iniciarSquad() {
       agotadoTitulo: 'Your free time for today is up',
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
-      ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €6.99 on January 1', ofertaComprar: 'Buy for €5', ofertaMes: '€1.99 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
-      proSiempre: '€5', proSiempreSub: 'forever', proMensual: '€1.99', proMensualSub: 'a month',
+      ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €6.99 on January 1', ofertaComprar: 'Buy for €4.99', ofertaMes: '€1.99 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
+      proSiempre: '€4.99', proSiempreSub: 'forever', proMensual: '€1.99', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
       correoEtiqueta: 'Your email (it becomes your account: pay with it too)', correoPlaceholder: 'you@example.com',
@@ -2265,8 +2265,9 @@ a.boton.oscuro { color: var(--papel); }
 .oferta .luces { position: absolute; left: 0; top: -1px; width: 100%; height: auto; pointer-events: none; }
 .oferta .lema { position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; background: var(--verde); border: 2px solid var(--tinta); border-radius: 7px; padding: 2px 9px; font-size: 13px; font-weight: 900; }
 .oferta .precio { margin: 0; display: flex; align-items: baseline; gap: 7px; font-weight: 700; font-size: 14px; }
-.oferta .precio b { font-size: 34px; line-height: 1; font-weight: 900; letter-spacing: -.03em; }
+.oferta .precio b { font-size: 42px; color: #dc0d2b; line-height: 1; font-weight: 900; letter-spacing: -.03em; }
 .oferta .sube { margin: 0 -12px; padding: 6px 12px; background: var(--verde); border-block: 2px solid var(--tinta); font-size: 13.5px; font-weight: 800; }
+.oferta .boton.oscuro { background: #dc0d2b; color: #fff; box-shadow: 3px 3px 0 var(--tinta); }
 .oferta .cuenta { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .oferta .cuenta span { display: grid; justify-items: center; background: var(--tinta); color: var(--papel); border-radius: 8px; padding: 6px 2px 5px; font-size: 12px; font-weight: 700; line-height: 1.2; }
 .oferta .cuenta b { font-size: 20px; line-height: 1.1; font-weight: 900; color: var(--amarillo); font-variant-numeric: tabular-nums; }

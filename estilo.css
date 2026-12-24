@@ -367,3 +367,53 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 @media (max-width: 900px) { .plan.con-luces { order: -1; } }
 @media (max-width: 600px) { .navi-barra { font-size: 15px; gap: 5px 10px; padding: 9px 12px; } .navi-barra .largo { display: none; } .navi-barra .queda { flex-basis: 100%; } }
 .navi-reloj i { font-style: normal; }
+
+/* Pop-up del precio de Navidad: sale una vez por navegador (portada.js) y se va con NAVIDAD. */
+.con-luces, .navi-pop { --rojo: #dc0d2b; }
+.plan.con-luces .precio { color: var(--rojo); font-size: 58px; line-height: 1; }
+.plan.con-luces .precio small { color: var(--tinta); }
+.plan.con-luces .boton.oscuro, .navi-pop .comprar { background: var(--rojo); color: #fff; box-shadow: 5px 5px 0 var(--tinta); }
+.plan.con-luces .boton.oscuro:hover, .navi-pop .comprar:hover { box-shadow: 7px 7px 0 var(--tinta); }
+.navi-pop { max-width: 460px; overflow: visible; background: var(--amarillo); padding: 48px 24px 16px; }
+.navi-pop::backdrop { background: rgba(20, 18, 16, .7); }
+.navi-pop .navi-luces { border-radius: 13px 13px 0 0; }
+.navi-pop > .pegatina { position: absolute; top: -30px; left: 20px; z-index: 2; font-size: 17px; transform: rotate(-3deg); }
+.navi-pop .cerrar-dialogo { top: 27px; width: 44px; height: 44px; }
+.navi-pop h2 { font-size: 27px; margin: 0 48px 16px 0; }
+.navi-oferta { position: relative; background: var(--blanco); border: var(--borde); border-radius: 14px; box-shadow: 6px 6px 0 var(--tinta); }
+.navi-oferta p { margin: 0; }
+.navi-oferta .plazo { padding: 14px 18px 0; font-size: 16px; font-weight: 700; }
+.navi-oferta .grande { font: 400 92px/1 var(--titulo); letter-spacing: -.05em; color: var(--rojo); padding: 6px 14px 14px; white-space: nowrap; }
+.navi-oferta .luego { padding: 9px 18px; border-top: var(--borde); border-radius: 0 0 11px 11px; background: var(--papel); font-size: 16.5px; font-weight: 700; }
+.navi-oferta .luego b { font: 400 18px/1 var(--titulo); white-space: nowrap; }
+.navi-menos { position: absolute; top: -10px; right: -22px; width: 96px; height: 96px; }
+.navi-menos text { font: 400 21px var(--titulo); fill: #fff; text-anchor: middle; }
+.navi-menos .chico { font-size: 14px; }
+.navi-pop .navi-reloj { margin: 20px 0 16px; }
+.navi-pop .comprar { min-height: 62px; font-size: 20px; }
+.navi-pop .gratis { display: block; width: fit-content; margin: 12px auto 0; padding: 10px 8px; font-weight: 700; font-size: 16px; text-underline-offset: 3px; }
+.navi-pop .mini { margin: 2px 0 0; font-size: 14px; text-align: center; }
+.navi-pop :is(a, button):focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .navi-pop[open] .grande { animation: navi-sello .45s .18s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  .navi-pop[open] .navi-menos { animation: navi-giro .4s .5s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+}
+@keyframes navi-sello { from { opacity: 0; transform: scale(1.7) rotate(-6deg); } }
+@keyframes navi-giro { from { opacity: 0; transform: scale(.2) rotate(-90deg); } }
+@media (max-width: 480px) {
+  .navi-pop { padding: 44px 18px 12px; }
+  .navi-pop h2 { font-size: 24px; margin-bottom: 14px; }
+  .navi-oferta .grande { font-size: clamp(56px, 18.5vw, 80px); }
+  .navi-menos { width: 78px; height: 78px; right: -19px; top: -10px; }
+  .navi-pop .navi-reloj { margin: 18px 0 14px; }
+}
+@media (max-width: 350px) { .navi-menos { display: none; } }
+/* Pantallas bajas (móvil tumbado): lo que no cabe se desplaza dentro. */
+@media (max-height: 620px) {
+  .navi-pop { overflow-y: auto; padding-top: 16px; }
+  .navi-pop .navi-luces { display: none; }
+  .navi-pop > .pegatina { position: static; display: table; margin-bottom: 12px; font-size: 14px; }
+  .navi-pop .cerrar-dialogo { top: 8px; }
+  .navi-oferta .grande { font-size: 60px; padding-block: 2px 8px; }
+  .navi-oferta .plazo { padding-top: 10px; }
+}
