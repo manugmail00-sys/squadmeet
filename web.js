@@ -8,7 +8,7 @@
   }
 
   // Cuentas y Pro en la web. La cuenta es el correo, sin contraseñas: se entra con el código que llega
-  // por correo, con el botón de ese correo, con Google, o pagando aquí con ese correo. Lo que «entra» es
+  // por correo, con el botón de ese correo, con Google, o pagando aquí su primera compra con ese correo. Lo que «entra» es
   // este navegador (un identificador al azar). Con la extensión, su puente (puente.js) comparte ese
   // identificador y el correo con el panel de ome.tv: entrar, salir o pagar aquí vale allí al momento.
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
@@ -18,9 +18,9 @@
   const fechaLarga = (t) => new Date(t).toLocaleDateString(es ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long' });
   const T = es ? {
     entrar: 'Entrar', miCuenta: 'Mi cuenta',
-    entraParaComprar: 'Entra para comprar Pro', entraParaComprarTxt: (p) => `${p}. Antes, entra en tu cuenta: Pro irá con ella a cualquier navegador. Sin contraseñas, te mandamos un código.`,
+    ponTuCorreo: 'Hazte Pro', ponTuCorreoTxt: (p) => `${p}. Escribe tu correo y paga: Pro se activa solo.`, codigoParaComprar: (c) => `<strong>${c}</strong> ya tiene cuenta. Te hemos mandado un código de 6 cifras: escríbelo y sigues con el pago.`,
     siempre: 'Pro para siempre · 5\u00a0€', mensual: 'Pro mensual · 1,99\u00a0€/mes',
-    correo: 'Tu correo', ayudaCorreo: 'Será tu cuenta de SquadMeet (sin contraseña). Usa el mismo al pagar.', pagar: 'Continuar al pago', mal: 'Escribe bien tu correo.',
+    correo: 'Tu correo', ayudaCorreo: 'Será tu cuenta, sin contraseña. Revísalo: con él entrarás desde otros navegadores.', pagar: 'Continuar al pago', mal: 'Escribe bien tu correo.',
     seguro: 'Pago seguro en Whop, con tarjeta u otros métodos. Pro se activa solo en cuanto termines.',
     sinExt: 'Aún no tienes la extensión con Pro en este navegador: no pasa nada, al terminar te decimos cómo instalarla y ya serás Pro.',
     esperando: 'Completa el pago en Whop', esperandoTxt: (c) => `Termina el pago en la ventana de Whop (cuenta <strong>${c}</strong>). Esto se actualiza solo.`,
@@ -54,9 +54,9 @@
     errores: { cuenta: 'Entra primero en tu cuenta.', pago: 'No hemos podido abrir el pago. Prueba en un rato.', pronto: 'El pago estará disponible en unas horas. Vuelve a probar más tarde.', correo: 'Escribe bien tu correo.', codigo: 'Ese código no es. Revísalo en el correo.', caducado: 'Ese código ya no vale. Pide otro.', despacio: 'Espera un poco antes de pedir otro código.', envio: 'No hemos podido mandar el correo. Prueba en un rato.', 'sin-correo': 'Ahora no podemos mandar correos. Prueba en un rato.', red: 'No hay conexión con SquadMeet. Prueba en un rato.', google: 'No se ha podido entrar con Google. Prueba con tu correo.', interno: 'Algo ha fallado. Prueba otra vez.' },
   } : {
     entrar: 'Sign in', miCuenta: 'My account',
-    entraParaComprar: 'Sign in to buy Pro', entraParaComprarTxt: (p) => `${p}. First, sign in to your account: Pro goes with it to any browser. No passwords, we email you a code.`,
+    ponTuCorreo: 'Go Pro', ponTuCorreoTxt: (p) => `${p}. Type your email and pay: Pro turns on by itself.`, codigoParaComprar: (c) => `<strong>${c}</strong> already has an account. We sent you a 6-digit code: type it and carry on to payment.`,
     siempre: 'Pro forever · €5', mensual: 'Pro monthly · €1.99/mo',
-    correo: 'Your email', ayudaCorreo: 'It becomes your SquadMeet account (no password). Use the same one when paying.', pagar: 'Continue to payment', mal: 'Check your email address.',
+    correo: 'Your email', ayudaCorreo: 'It becomes your account, no password. Double-check it: you’ll use it to sign in on other browsers.', pagar: 'Continue to payment', mal: 'Check your email address.',
     seguro: 'Secure payment on Whop, by card or other methods. Pro turns on by itself as soon as you’re done.',
     sinExt: 'You don’t have the extension with Pro in this browser yet: no problem, we’ll show you how to install it when you’re done and you’ll be Pro.',
     esperando: 'Finish paying on Whop', esperandoTxt: (c) => `Finish the payment in the Whop window (account <strong>${c}</strong>). This updates by itself.`,
@@ -169,7 +169,8 @@
     if (ruta !== 'acceder' && ruta !== 'salir' && (!extra.correo || extra.correo === correoActual())) guardarEstado(d);
     return d;
   }
-  // ── Comprar Pro: con cuenta, directo al pago de Whop; sin ella, primero entrar (correo y código) ──────
+  // ── Comprar Pro: con cuenta, directo al pago de Whop; sin ella, el correo y al pago (al pagar se entra solo).
+  // Si ese correo ya tiene cuenta, antes hay que entrar en ella con el código ──────
   let dialogo = null, sondeo = 0, desde = 0, urlPago = '', cual = 'siempre', alComprar = null;
   function pintar(fase, datos = {}) {
     if (!dialogo) {
@@ -183,20 +184,20 @@
     }
     const correo = correoActual();
     const fecha = datos.fin || datos.hasta ? fechaLarga(datos.fin || datos.hasta) : '';
-    // Sin cuenta: primero entrar (correo → código de 6 cifras) y luego pagar con esa cuenta.
+    // Sin cuenta: el correo y al pago; el código de 6 cifras solo si ese correo ya tiene cuenta.
     if (fase === 'correo' || fase === 'codigo') {
       const codigo = fase === 'codigo';
-      dialogo.innerHTML = `<h2 id="dialogo-pro-t">${codigo ? T.miraCorreo : T.entraParaComprar}</h2>
-        <p>${codigo ? T.codigoEnviado(escH(datos.correo)) : T.entraParaComprarTxt(cual === 'mensual' ? T.mensual : T.siempre)}</p>
+      dialogo.innerHTML = `<h2 id="dialogo-pro-t">${codigo ? T.miraCorreo : T.ponTuCorreo}</h2>
+        <p>${codigo ? T.codigoParaComprar(escH(datos.correo)) : T.ponTuCorreoTxt(cual === 'mensual' ? T.mensual : T.siempre)}</p>
         <form class="formulario-pro" novalidate>
           ${codigo ? `<label for="pro-codigo">${T.codigo}</label>
           <input id="pro-codigo" class="campo-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" spellcheck="false">`
           : `<label for="pro-correo">${T.correo}</label>
           <input id="pro-correo" type="email" inputmode="email" autocomplete="email" required value="${escH(datos.correo || correo)}" placeholder="tucorreo@ejemplo.com">`}
           ${datos.error ? `<p class="error" role="alert">${escH(datos.error)}</p>` : ''}
-          <button class="boton primario ancho-total" type="submit">${codigo ? T.entrarBoton : T.mandarCodigo}</button>
+          <button class="boton primario ancho-total" type="submit">${codigo ? T.entrarBoton : T.pagar}</button>
         </form>
-        ${codigo ? `<p class="consejo">${T.noLlega} <button class="boton-enlace" type="button" data-otro>${T.otroCorreo}</button></p>` : `<p class="consejo">${T.sinCuenta}</p>`}
+        ${codigo ? `<p class="consejo">${T.noLlega} <button class="boton-enlace" type="button" data-otro>${T.otroCorreo}</button></p>` : `<p class="consejo">${T.ayudaCorreo}</p><p class="consejo">${T.seguro}</p>${conExtension ? '' : `<p class="consejo">${T.sinExt}</p>`}`}
         <button class="cerrar-dialogo" type="button" aria-label="${T.cerrar}" data-cerrar>×</button>`;
       const f = dialogo.querySelector('form'), campo = f.querySelector('input');
       const enviar = async () => {
@@ -205,10 +206,7 @@
         if (!codigo) {
           const c = campo.value.trim();
           if (!ES_CORREO.test(c)) { pintar('correo', { correo: c, error: T.mal }); return; }
-          boton.disabled = true; boton.textContent = T.enviando;
-          const d = await api('acceder', { correo: c, idioma: es ? 'es' : 'en' });
-          if (d.enviado || d.espera) pintar('codigo', { correo: c });
-          else pintar('correo', { correo: c, error: T.errores[d.error] || T.errores.interno });
+          pagar(c);
         } else {
           const n = campo.value.replace(/\D/g, '');
           if (n.length !== 6) { pintar('codigo', { ...datos, error: T.errores.codigo }); return; }
@@ -239,7 +237,7 @@
       dialogo.querySelector('[data-pagar]').addEventListener('click', () => pagar());
     } else if (fase === 'esperando') {
       dialogo.innerHTML = `<h2 id="dialogo-pro-t">${T.esperando}</h2>
-        <p>${T.esperandoTxt(escH(correo))}</p>
+        <p>${T.esperandoTxt(escH(datos.correo || correo))}</p>
         <span class="girando" aria-hidden="true"></span>
         ${Date.now() - desde > 120000 ? `<p class="consejo">${T.lento(PAGINA_CUENTA)}</p>` : ''}
         ${urlPago ? `<div class="acciones"><a class="boton primario" href="${escH(urlPago)}" target="_blank" rel="noopener">${T.reabrir}</a></div>` : ''}
@@ -263,22 +261,33 @@
   // Pagar: el servidor crea el pago en Whop con esta cuenta pegada y devuelve su dirección. Se abre ya una
   // ventana (dentro del clic, o el navegador la bloquearía) y luego se lleva allí; en el móvil, en la misma
   // pestaña (Whop vuelve a «Mi cuenta» al terminar).
-  async function pagar() {
+  // nuevo: el correo de quien compra sin cuenta. El servidor lo deja pagar si ese correo aún no tiene; si la
+  // tiene, se le manda el código y paga después de entrar.
+  async function pagar(nuevo = '') {
     const movil = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const ventana = movil ? null : window.open('', '_blank');
     if (ventana) ventana.opener = null;
     desde = Date.now();
     urlPago = '';
-    pintar('esperando');
-    const d = await api('comprar', { plan: cual, idioma: es ? 'es' : 'en' });
+    pintar('esperando', { correo: nuevo });
+    const idioma = es ? 'es' : 'en';
+    const d = await api('comprar', { plan: cual, idioma, ...(nuevo ? { correo: nuevo } : {}) });
     if (!d.url) {
       if (ventana) ventana.close();
       clearInterval(sondeo);
       sondeo = 0;
+      if (nuevo && d.error === 'cuenta') {
+        const a = await api('acceder', { correo: nuevo, idioma });
+        if (a.enviado || a.espera) pintar('codigo', { correo: nuevo });
+        else pintar('correo', { correo: nuevo, error: T.errores[a.error] || T.errores.interno });
+        return;
+      }
+      if (nuevo) { pintar('correo', { correo: nuevo, error: T.errores[d.error] || T.errores.pago }); return; }
       pintar('dentro', { ...estadoGuardado(), error: T.errores[d.error] || T.errores.pago });
       return;
     }
     urlPago = d.url;
+    if (nuevo) ponerCorreo(nuevo);
     clearInterval(sondeo);
     sondeo = setInterval(comprobar, 4000);
     if (movil) { location.href = d.url; return; }
@@ -358,8 +367,8 @@
     function aviso() {
       if (!pagado) return '';
       if (fase === 'dentro' && datos.pro) return `<div class="aviso-cuenta listo"><span class="sello-pro" aria-hidden="true">${CHECK}</span><div><h2>${T.pagadoTitulo}</h2><p>${T.pagadoPro}</p></div></div>`;
-      if (fase === 'dentro' && Date.now() < esperaPago) return `<div class="aviso-cuenta"><span class="girando" aria-hidden="true"></span><p>${T.pagadoConfirmando}</p></div>`;
-      if (fase === 'dentro') {
+      if ((fase === 'dentro' || fase === 'pagando') && Date.now() < esperaPago) return `<div class="aviso-cuenta"><span class="girando" aria-hidden="true"></span><p>${T.pagadoConfirmando}</p></div>`;
+      if (fase === 'dentro' || fase === 'pagando') {
         return `<div class="aviso-cuenta duda"><div><h2>${T.pagadoNoLlega}</h2><p>${T.pagadoNoLlegaTxt(escH(correoActual()))}</p>
           <div class="acciones"><button class="boton pequeno" type="button" data-comprobar>${T.comprobarOtraVez}</button></div></div></div>`;
       }
@@ -398,6 +407,7 @@
       let html;
       if (fase === 'cargando') html = '<p class="cargando-cuenta"><span class="girando" aria-hidden="true"></span></p>';
       else if (fase === 'dentro') html = vistaDentro();
+      else if (fase === 'pagando') html = aviso();
       else if (fase === 'boton') {
         html = `<section class="caja-cuenta estrecha">
           <h2>${T.entrarComo}</h2>
@@ -444,8 +454,11 @@
     async function cargar() {
       if (!correoActual()) { fase = 'fuera'; render(); return; }
       const d = await api('cuenta');
-      if (d.cuenta) { datos = d; fase = 'dentro'; } else if (fase !== 'codigo') fase = 'fuera';
-      if (pagado && fase === 'dentro' && !d.pro) esperarPago();
+      if (d.cuenta) { datos = d; fase = 'dentro'; }
+      // Vuelve de pagar su primera compra y el aviso de Whop aún no ha llegado: entrará solo al llegar.
+      else if (pagado && (d.error === 'red' || (d.pendientes || []).length)) fase = 'pagando';
+      else if (fase !== 'codigo') fase = 'fuera';
+      if (pagado && (fase === 'dentro' || fase === 'pagando') && !d.pro) esperarPago();
       render();
     }
     // Whop avisa del pago en unos segundos: se pregunta cada 3 s durante 2 minutos (una sola vez a la vez).
@@ -454,8 +467,9 @@
       if (!esperaPago || Date.now() > esperaPago) esperaPago = Date.now() + 2 * 60000;
       sondeoPago = setInterval(async () => {
         const e = await api('cuenta');
-        if (e.cuenta) datos = e;
-        if (e.pro || !e.cuenta || Date.now() > esperaPago) { clearInterval(sondeoPago); sondeoPago = 0; if (!e.cuenta) fase = 'fuera'; }
+        const sigue = fase === 'pagando' && (e.error || (e.pendientes || []).length);
+        if (e.cuenta) { datos = e; fase = 'dentro'; }
+        if (e.pro || (!e.cuenta && !sigue) || Date.now() > esperaPago) { clearInterval(sondeoPago); sondeoPago = 0; if (!e.cuenta && !sigue) fase = 'fuera'; }
         render();
       }, 3000);
     }
