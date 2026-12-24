@@ -351,3 +351,20 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 .clave-cuenta { margin-top: 14px; }
 .clave-cuenta summary { cursor: pointer; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 .clave-cuenta form { margin-top: 10px; }
+
+/* Precio de Navidad (hasta el 31/12/2026). portada.js tacha los días y lo quita solo al acabar. Se borra con NAVIDAD en scripts/web.mjs. */
+.navi-aviso { margin-top: 20px; display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 4px 14px; text-decoration: none; color: var(--tinta); background: var(--verde); border: var(--borde); border-radius: 12px; padding: 10px 14px; font-size: 16px; font-weight: 600; }
+.navi-aviso b { font: 400 15px/1.2 var(--titulo); }
+.navi-aviso svg { width: 22px; height: 22px; grid-column: 2; grid-row: 1 / 3; }
+.navi-aviso[hidden] { display: none; }
+.navi-luces { position: absolute; left: 0; top: -1px; width: 100%; height: auto; }
+.plan.con-luces { padding-top: 52px; }
+.plan.con-luces .pegatina { top: -37px; z-index: 2; }
+.navi-dias { margin-top: 16px; background: var(--blanco); border: var(--borde); border-radius: 12px; padding: 12px; }
+.navi-dias p { margin: 0; font-size: 15.5px; line-height: 1.35; }
+.plan .navi-dias ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.plan .navi-dias li { padding: 0; display: grid; place-items: center; height: 36px; border: 2.5px solid var(--tinta); border-radius: 8px; font: 400 15px/1 var(--titulo); color: var(--tinta); background: var(--papel-2); }
+.plan .navi-dias li::before { content: none; }
+.plan .navi-dias li.fin { background: var(--coral); }
+.plan .navi-dias li.pasado { color: var(--tinta-3); background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--tinta) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) var(--blanco); }
+@media (max-width: 900px) { .plan.con-luces { order: -1; } }

@@ -93,4 +93,15 @@
   const enlacePc = document.getElementById('marcador-pc');
   enlacePc.href = marcador;
   enlacePc.addEventListener('click', (e) => e.preventDefault());
+
+  // Precio de Navidad: tacha los días que ya han pasado (hora de España) y, al acabar el 31, quita la oferta.
+  const navidad = document.querySelectorAll('[data-navidad]');
+  if (navidad.length) {
+    const acaba = (dia) => Date.parse(`2026-12-${dia}T23:59:59+01:00`);
+    for (const li of document.querySelectorAll('[data-dia]')) li.classList.toggle('pasado', Date.now() > acaba(li.dataset.dia));
+    if (Date.now() > acaba(31)) {
+      navidad.forEach((e) => e.remove());
+      document.querySelectorAll('.con-luces').forEach((e) => e.classList.remove('con-luces'));
+    }
+  }
 })();
