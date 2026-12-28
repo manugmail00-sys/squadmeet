@@ -332,6 +332,7 @@ function iniciarSquad() {
       acabaConversacion: 'Se acabó el tiempo gratis de hoy. Terminad esta conversación: al pasar al siguiente, el grupo se pausa.',
       agotadoTitulo: 'Se ha acabado tu tiempo gratis de hoy',
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
+      agotadoTextoPausa: 'Tu grupo está en pausa. Invita a alguien, gana 30 minutos y sigue con los mismos amigos, o hazte Pro. Mañana tienes otros 45 minutos.',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
       ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 6,99 €', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '1,99 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
       proSiempre: '4,99 €', proSiempreSub: 'para siempre', proMensual: '1,99 €', proMensualSub: 'al mes',
@@ -438,6 +439,7 @@ function iniciarSquad() {
       acabaConversacion: 'Your free time for today is up. Finish this conversation: when you skip to the next one, the group pauses.',
       agotadoTitulo: 'Your free time for today is up',
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
+      agotadoTextoPausa: 'Your group is paused. Invite someone, get 30 minutes and carry on with the same friends, or go Pro. Tomorrow you get another 45 minutes.',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
       ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €6.99 on January 1', ofertaComprar: 'Buy for €4.99', ofertaMes: '€1.99 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
       proSiempre: '€4.99', proSiempreSub: 'forever', proMensual: '€1.99', proMensualSub: 'a month',
@@ -1280,6 +1282,7 @@ function iniciarSquad() {
   }
 
   // motivo: 'cerrado' (lo has terminado tú) o 'agotado' (se acabó el tiempo gratis); se lo cuenta a los amigos.
+  // Por tiempo, el grupo queda en pausa: se conserva su enlace para seguir con él al ganar más tiempo.
   function terminarGrupo(motivo = 'cerrado') {
     if (!grupo) return;
     for (const inv of [...invitados.values()]) quitarInvitado(inv, motivo);
@@ -1289,7 +1292,8 @@ function iniciarSquad() {
     deshacerSalida();
     grupo = null;
     aviso = '';
-    guardar(null);
+    if (motivo === 'agotado') pausado = { desde: Date.now(), extra: plan.extra };
+    else { pausado = null; guardar(null); }
     // Si ome.tv no estaba usando la cámara (el grupo se creó antes de pulsar Iniciar), la apagamos.
     for (const tipo of ['video', 'audio']) {
       if (real[tipo] && !sitioUsa(real[tipo])) { real[tipo].stop(); real[tipo] = null; }
@@ -1360,7 +1364,7 @@ function iniciarSquad() {
       quitarInvitado(previo, null);
     }
     if (invitados.size >= maxInvitados() || sinTiempo()) {
-      grupo.cartero.enviar('ANSWER', src, SquadSenal.paquete.sdp({ type: 'answer', sdp: p.sdp.sdp }, p.connectionId, { rechazo: sinTiempo() ? 'agotado' : 'lleno' }), via);
+      grupo.cartero.enviar('ANSWER', src, SquadSenal.paquete.sdp({ type: 'answer', sdp: p.sdp.sdp }, p.connectionId, sinTiempo() ? { rechazo: 'agotado', pausa: !plan.extra } : { rechazo: 'lleno' }), via);
       return;
     }
     const inv = {
@@ -1665,7 +1669,8 @@ function iniciarSquad() {
     invitados.delete(inv.id);
     votos.delete(inv.id);
     if (estaba && motivo !== 'cerrado' && motivo !== 'agotado') anunciar(motivo === 'expulsado' ? t.sacado(nombre) : t.sale(nombre));
-    if (motivo) enviarA(inv, { tipo: motivo });
+    // pausa: aún puede ganar los 30 minutos de hoy, así que el amigo espera en vez de irse.
+    if (motivo) enviarA(inv, motivo === 'agotado' ? { tipo: motivo, pausa: !plan.extra } : { tipo: motivo });
     clearTimeout(inv.corte);
     clearTimeout(inv.plazo);
     inv.control.onclose = null;
@@ -1724,6 +1729,8 @@ function iniciarSquad() {
   let gasto = 0;                // segundos contados aquí que el servidor aún no sabe
   let contando = false, ultimoLatido = 0, latiendo = false, avisadoMinuto = false;
   let agotado = false, cortarAlSiguiente = false, muroPorTiempo = false;
+  let pausado = null;           // el grupo que se paró al acabarse el tiempo: { desde, extra (ya gastados los 30) }
+  const ESPERA_PAUSA = 15 * 60 * 1000;
   // '' normal, 'muro' (hazte Pro, o sin tiempo), 'esperando' (pagando), 'entrar' (correo), 'codigo' (el del
   // correo) o 'bienvenida' (recién hecho Pro)
   let vista = '';
@@ -1811,7 +1818,19 @@ function iniciarSquad() {
     // Ha entrado en la cuenta (con el código, o en squadmeet.app con la extensión).
     if (plan.cuenta && (vista === 'entrar' || vista === 'codigo')) { vista = plan.pro && plan.plan === 'siempre' ? 'bienvenida' : planPendiente ? 'muro' : plan.pro ? 'bienvenida' : ''; anunciar(plan.pro ? t.yaPro : t.hasEntrado); }
     if (eraPro !== plan.pro) cambioDePlan();
+    seguirTrasPausa();
   }
+  // Al ganar los 30 minutos (o hacerse Pro) sigue el grupo que estaba en pausa, con el mismo enlace: los amigos
+  // que esperan vuelven solos. Con esta pestaña a la vista (WhatsApp la tapa y en el iPhone la cámara no se
+  // abriría) y pronto; pasado un rato no se enciende nada solo y queda el botón «Reanudar el grupo».
+  function seguirTrasPausa() {
+    if (!pausado || grupo || preparando || document.visibilityState !== 'visible') return;
+    if (sinTiempo() || !(plan.pro || (plan.extra && !pausado.extra))) return;
+    const reciente = Date.now() - pausado.desde < ESPERA_PAUSA;
+    pausado = null;
+    if (reciente && leerGuardado()) crearGrupo(true);
+  }
+  document.addEventListener('visibilitychange', seguirTrasPausa);
   async function cargarPlan() {
     await puenteListo;
     try {
@@ -2655,7 +2674,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     const invitar = plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="invitar" data-red="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>${filaRedes(false)}`;
     const ventajas = `<ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>`;
     return `<div class="muro">
-      ${agotadoHoy ? `<h2>${t.agotadoTitulo}</h2><p class="texto">${plan.extra ? t.agotadoTexto : t.agotadoTextoExtra}</p>` : `<h2>${t.hazPro}</h2>`}
+      ${agotadoHoy ? `<h2>${t.agotadoTitulo}</h2><p class="texto">${plan.extra ? t.agotadoTexto : !grupo && leerGuardado() ? t.agotadoTextoPausa : t.agotadoTextoExtra}</p>` : `<h2>${t.hazPro}</h2>`}
       ${oferta ? '' : invitar + ventajas}
       ${campoCorreo}
       ${oferta ? vistaOferta() : `<div class="planes-mini">${planes}</div>`}

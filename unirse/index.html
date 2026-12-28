@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../icono-180.png">
 <link rel="preload" href="../fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../invitado.css?v=d3cc699e2b">
+<link rel="stylesheet" href="../invitado.css?v=5d26ad85d8">
 </head>
 <body>
 <main>
@@ -63,17 +63,25 @@
   </section>
 
   <section id="fin" class="pantalla" hidden>
+    <div class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141210"/><rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ffd43b"/><rect x="17" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ff6b57"/><rect x="6.5" y="17" width="8.5" height="8.5" rx="2.4" fill="#5b8cff"/><rect x="17" y="17" width="8.5" height="8.5" rx="2.4" fill="#2fd38a"/></svg>SquadMeet</div>
     <div class="tarjeta">
+      <p id="fin-estado" class="fin-estado"></p>
+      <div id="fin-grupo" class="fin-grupo" aria-hidden="true">
+        <span class="mio"><b id="fin-nombre"></b><small data-t="finCreas">Creas el grupo</small></span>
+        <span><i>+</i><em data-t="finAmigo">Amigo</em></span><span><i>+</i><em data-t="finAmigo">Amigo</em></span><span><i>+</i><em data-t="finAmigo">Amigo</em></span>
+      </div>
       <h1 id="fin-titulo"></h1>
       <p id="fin-texto"></p>
-      <button id="reintentar" class="boton primario" data-t="volver">Volver a entrar</button>
-      <a id="fin-enlace" class="boton" href="/" hidden data-t="crearTu">Crear mi propio grupo</a>
+      <a id="fin-enlace" class="boton primario" href="/">Crear mi grupo ya</a>
+      <a id="fin-cuenta" class="boton" href="/cuenta/" data-t="finCuenta">Crear cuenta</a>
+      <button id="reintentar" class="fin-volver" data-t="volver">Volver a entrar</button>
+      <button id="fin-pedir" class="fin-volver" data-t="finPedir">Pedir otro enlace a mi amigo</button>
     </div>
   </section>
 </main>
 
 <script src="../web.js?v=f662067f91"></script>
 <script src="../senal.js?v=b344eff321"></script>
-<script src="../invitado.js?v=e587a7c9e4"></script>
+<script src="../invitado.js?v=807f01b025"></script>
 </body>
 </html>

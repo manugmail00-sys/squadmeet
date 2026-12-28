@@ -77,3 +77,27 @@ a.boton { text-decoration: none; color: var(--tinta); background: var(--blanco);
 #form-chat input { flex: 1; min-width: 0; height: 48px; }
 #form-chat .boton { height: 48px; padding: 0 16px; box-shadow: 3px 3px 0 var(--tinta); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Pantalla final: invitar a crear su propio grupo. */
+#fin { overflow-y: auto; justify-content: flex-start; gap: 18px; }
+#fin .marca { position: static; flex: none; margin-top: auto; }
+#fin .tarjeta { flex: none; margin-bottom: auto; }
+#fin .boton { padding: 0 12px; text-align: center; line-height: 1.2; }
+#fin .boton:not(.primario) { background: var(--blanco); }
+#fin [hidden] { display: none; }
+/* Cuando lo suyo es volver, ese botón va primero. */
+#fin.vuelve #reintentar { order: 1; }
+#fin.vuelve #fin-enlace { order: 2; }
+.fin-grupo i { font: 400 24px/1 var(--titulo); color: var(--amarillo); }
+.fin-grupo em { font-style: normal; }
+#fin p { text-wrap: balance; }
+.fin-estado { font-size: 15px; font-weight: 700; color: var(--tinta-3); }
+.fin-volver { appearance: none; border: 0; background: none; min-height: 44px; margin: -6px 0 -8px; font-weight: 700; color: var(--tinta-2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#fin h1 { text-wrap: balance; overflow-wrap: anywhere; }
+#fin .primario { background: var(--amarillo); }
+.fin-grupo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; background: var(--tinta); border-radius: 16px; }
+.fin-grupo span { aspect-ratio: 16 / 8.5; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: #2a2723; color: #d9d2c5; border: 2px dashed #7d766a; font-size: 15px; font-weight: 700; min-width: 0; }
+.fin-grupo .mio { background: var(--amarillo); color: var(--tinta); border: 0; padding: 0 8px; }
+.fin-grupo b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 19px/1.2 var(--titulo); }
+.fin-grupo small { font-size: 13px; font-weight: 600; }
+@media (max-height: 700px) { #fin { gap: 12px; padding-top: 14px; padding-bottom: 14px; } #fin .marca { font-size: 17px; } #fin .tarjeta { gap: 13px; padding-top: 18px; padding-bottom: 14px; } .fin-grupo span { aspect-ratio: 16 / 7; } }

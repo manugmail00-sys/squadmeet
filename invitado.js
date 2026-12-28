@@ -22,19 +22,25 @@ const T = {
     sinPermiso: 'Necesitas dar permiso a la cámara y al micrófono. Revísalo en los ajustes del navegador y vuelve a probar.',
     sinCamara: 'No se ha podido abrir la cámara. Ciérrala en otras apps y vuelve a probar.',
     cortado: 'Se ha cortado la conexión. Reconectando…',
-    sacado: 'Te han sacado del grupo', sacadoTexto: 'Tu amigo te ha quitado del grupo.',
-    cerrado: 'El grupo se ha cerrado', cerradoTexto: 'Tu amigo ha terminado el grupo.',
+    sacado: 'Te han sacado del grupo',
+    cerrado: 'El grupo se ha cerrado',
     desconectado: 'Tu amigo se ha desconectado. Esperando a que vuelva…',
     reintentando: 'No se ha podido conectar. Volviendo a probar…',
     sigueConTurn: 'No conseguimos conectar con tu amigo. Seguimos intentándolo…',
     sigueSinTurn: 'Tu red no deja conectar con tu amigo. Si estás con datos móviles, prueba con wifi. Seguimos intentándolo…',
     noAbierto: 'Tu amigo todavía no tiene el grupo abierto. Esperando…',
     lleno: 'El grupo está lleno', llenoTexto: 'Ya no cabe nadie más en el grupo. Si alguien sale, vuelve a entrar.',
-    agotado: 'Se ha acabado el tiempo gratis de tu amigo', agotadoTexto: 'Hoy ya no puede seguir con el grupo sin Pro. ¿Quieres ser tú quien lo crea?', crearTu: 'Crear mi propio grupo',
+    agotado: 'Se ha acabado el tiempo gratis de tu amigo',
+    pausa: 'A tu amigo se le ha acabado el tiempo gratis. Espera aquí: si gana 30 minutos más, vuelves al grupo automáticamente.', pausaLarga: 'Si consigue más tiempo, este mismo enlace vuelve a funcionar. También puedes crear tú el grupo.',
     ultimoMinuto: 'A tu amigo le queda 1 minuto gratis hoy.',
     chat: 'Chat del grupo', escribir: 'Escribe al grupo…', enviar: 'Enviar', cerrar: 'Cerrar', tu: 'Tú', votar: 'Pedir siguiente',
     sinGiro: 'No se ha podido cambiar de cámara.',
-    fuera: 'Has salido del grupo',
+    fuera: 'Has salido del grupo', finVuelve: '¿Vuelves a entrar?', finVuelveTexto: 'El enlace funciona mientras tu amigo tenga el grupo abierto.',
+    finCreas: 'Creas el grupo', finAmigo: 'Amigo', finTu: 'Tú',
+    finCrea: (n) => (n ? `${n}, crea ya otro grupo` : 'Crea ya otro grupo'), finCreaTexto: 'Te faltan 3 amigos. Invítalos con un enlace: 45 minutos gratis al día.',
+    finSigue: '¿Seguís? Crea ya tu grupo', finSigueTexto: 'Tú también tienes 45 minutos gratis al día. Manda tu enlace y seguís.',
+    finBoton: 'Crear mi grupo ya', finExtension: 'Descargar la extensión gratis', finCuenta: 'Crear cuenta',
+    finPedir: 'Pedir otro enlace a mi amigo', finPedirMensaje: '¿Abres otro grupo en SquadMeet? Pásame el enlace.',
   },
   en: {
     titulo: "You've been invited to a group",
@@ -52,19 +58,25 @@ const T = {
     sinPermiso: 'You need to allow the camera and microphone. Check your browser settings and try again.',
     sinCamara: "Couldn't open the camera. Close it in other apps and try again.",
     cortado: 'The connection dropped. Reconnecting…',
-    sacado: 'You were removed from the group', sacadoTexto: 'Your friend removed you from the group.',
-    cerrado: 'The group has ended', cerradoTexto: 'Your friend ended the group.',
+    sacado: 'You were removed from the group',
+    cerrado: 'The group has ended',
     desconectado: 'Your friend disconnected. Waiting for them to come back…',
     reintentando: "Couldn't connect. Trying again…",
     sigueConTurn: "We can't reach your friend yet. Still trying…",
     sigueSinTurn: "Your network won't let you connect to your friend. If you're on mobile data, try Wi-Fi. Still trying…",
     noAbierto: "Your friend hasn't opened the group yet. Waiting…",
     lleno: 'The group is full', llenoTexto: 'There’s no room for anyone else in the group. If someone leaves, try again.',
-    agotado: 'Your friend’s free time is up', agotadoTexto: 'They can’t keep the group going today without Pro. Want to be the one who creates it?', crearTu: 'Create my own group',
+    agotado: 'Your friend’s free time is up',
+    pausa: 'Your friend’s free time is up. Stay here: if they get 30 more minutes, you’ll be back in the group automatically.', pausaLarga: 'If they get more time, this same link will work again. You can also create the group yourself.',
     ultimoMinuto: 'Your friend has 1 free minute left today.',
     chat: 'Group chat', escribir: 'Write to the group…', enviar: 'Send', cerrar: 'Close', tu: 'You', votar: 'Ask to skip',
     sinGiro: "Couldn't switch camera.",
-    fuera: 'You left the group',
+    fuera: 'You left the group', finVuelve: 'Want to go back in?', finVuelveTexto: 'The link works for as long as your friend keeps the group open.',
+    finCreas: 'You host', finAmigo: 'Friend', finTu: 'You',
+    finCrea: (n) => (n ? `${n}, start a new group now` : 'Start a new group now'), finCreaTexto: '3 spots to fill. Invite friends with a link: 45 free minutes a day.',
+    finSigue: 'Keep going? Start your group now', finSigueTexto: 'You get 45 free minutes a day too. Send your link and carry on.',
+    finBoton: 'Start my group now', finExtension: 'Get the free extension', finCuenta: 'Create account',
+    finPedir: 'Ask my friend for a new link', finPedirMensaje: 'Can you open another SquadMeet group? Send me the link.',
   },
 }[IDIOMA];
 document.documentElement.lang = IDIOMA;
@@ -121,29 +133,57 @@ pintarEspejo();
 function mostrar(id) {
   for (const s of document.querySelectorAll('.pantalla')) s.hidden = s.id !== id;
 }
+// Con el grupo en pausa (a tu amigo se le acabó el tiempo y puede ganar 30 minutos) se le sigue llamando hasta
+// esta hora, y mientras solo se dice eso.
+let pausaHasta = 0;
 function estado(texto) {
+  if (texto && pausaHasta) texto = T.pausa;
   $('estado').hidden = !texto;
   if (texto) $('estado-texto').textContent = texto;
 }
-// enlace: con el tiempo gratis acabado, la invitación a crear su propio grupo.
-function fin(titulo, texto, puedeVolver = true, enlace = false) {
+// Qué se ofrece según cómo acaba. Si el grupo sigue abierto, volver a entrar es lo primero; si ya no existe, su
+// enlace no vale: que cree el suyo o pida otro. «abajo» es el enlace pequeño del final.
+function fin(caso) {
   terminado = true;
   clearTimeout(reintento);
   cerrarIntento();
   if (cartero) cartero.cerrar();
   if (local) local.getTracks().forEach((t) => t.stop());
+  const nombre = $('nombre').value.replace(/\s+/g, ' ').trim().slice(0, 20), corto = nombre.length <= 12 ? nombre : '';
+  const [estado, titulo, texto, abajo] = {
+    enlaceMal: ['', T.enlaceMal, T.enlaceMalTexto, ''],
+    fuera: [T.fuera, T.finVuelve, T.finVuelveTexto, 'volver'],
+    lleno: ['', T.lleno, T.llenoTexto, 'volver'],
+    sacado: [T.sacado, T.finCrea(corto), T.finCreaTexto, 'volver'],
+    cerrado: [T.cerrado, T.finCrea(corto), T.finCreaTexto, 'pedir'],
+    agotado: [T.agotado, T.finSigue, T.finSigueTexto, 'pedir'],
+    pausa: [T.agotado, T.finSigue, T.pausaLarga, 'volver'],
+  }[caso];
+  const vuelve = caso === 'fuera' || caso === 'lleno', crea = !vuelve && caso !== 'enlaceMal';
+  $('fin').classList.toggle('vuelve', vuelve);
+  $('fin-estado').textContent = estado;
+  $('fin-estado').hidden = !estado;
   $('fin-titulo').textContent = titulo;
   $('fin-texto').textContent = texto;
-  $('fin-texto').hidden = !texto;
-  $('reintentar').hidden = !puedeVolver;
-  $('fin-enlace').hidden = !enlace;
+  $('fin-nombre').textContent = nombre || T.finTu;
+  $('fin-grupo').hidden = !crea;
+  $('fin-enlace').hidden = !crea && !vuelve;
+  $('fin-enlace').className = crea ? 'boton primario' : 'boton';
+  $('fin-cuenta').hidden = !crea || conCuenta();
+  $('reintentar').hidden = abajo !== 'volver';
+  $('reintentar').className = vuelve ? 'boton primario' : 'fin-volver';
+  $('fin-pedir').hidden = abajo !== 'pedir';
   mostrar('fin');
+}
+// Quien ya está en su cuenta en este navegador (lo apunta web.js) no ve «Crear cuenta».
+function conCuenta() {
+  try { return !!(JSON.parse(localStorage.getItem('squadmeet:cuenta') || '{}').cuenta && localStorage.getItem('squadmeet:correo')); } catch { return false; }
 }
 const orientacion = () => (innerWidth > innerHeight ? 'h' : 'v');
 const enviar = (msg) => { try { if (intento && intento.control.readyState === 'open') intento.control.send(JSON.stringify(msg)); } catch {} };
 
 if (!/^sqm[a-z0-9]{6,}$/.test(anfitrion)) {
-  fin(T.enlaceMal, T.enlaceMalTexto, false);
+  fin('enlaceMal');
 }
 try { $('nombre').value = localStorage.getItem('squadmeet:nombre') || ''; } catch {}
 $('nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('unirme').disabled) $('unirme').click(); });
@@ -179,8 +219,16 @@ $('unirme').onclick = async () => {
   conectar();
 };
 
+function esperarPausa() {
+  if (!pausaHasta) pausaHasta = Date.now() + 10 * 60000;
+  $('remoto').srcObject = null;
+  $('yo').hidden = false;
+  volverAProbar(4000, T.pausa);
+}
+
 async function conectar() {
   if (terminado) return;
+  if (pausaHasta && Date.now() > pausaHasta) return fin('pausa');
   cerrarIntento();
   const ice = await servidoresIce();
   // Se empieza por un servidor ya abierto: si el nuestro está bloqueado, el de reserva.
@@ -204,6 +252,7 @@ async function conectar() {
     const st = pc.connectionState;
     if (st === 'connected') {
       yo.conectado = true;
+      pausaHasta = 0;
       fallos = 0;
       sinAnfitrion.clear();
       clearTimeout(yo.plazo);
@@ -228,14 +277,15 @@ async function conectar() {
   control.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
-    if (m.tipo === 'expulsado') fin(T.sacado, T.sacadoTexto);
-    else if (m.tipo === 'cerrado') fin(T.cerrado, T.cerradoTexto);
+    if (m.tipo === 'expulsado') fin('sacado');
+    else if (m.tipo === 'cerrado') fin('cerrado');
     else if (m.tipo === 'calidad') cambiarCalidad(m.nivel);
     else if (m.tipo === 'plan') pintarPro(!!m.pro);
     else if (m.tipo === 'chat' && typeof m.texto === 'string') anadirMensaje(typeof m.de === 'string' ? m.de.slice(0, 40) : null, m.texto.slice(0, 200));
     else if (m.tipo === 'votos') pintarVotos(Number(m.n) || 0, Number(m.total) || 0, !!m.mio);
     else if (m.tipo === 'aviso' && m.que === 'minuto') avisar(T.ultimoMinuto);
-    else if (m.tipo === 'agotado') fin(T.agotado, T.agotadoTexto, false, true);
+    // Los paneles antiguos no mandan «pausa»: allí el enlace deja de valer.
+    else if (m.tipo === 'agotado') m.pausa ? esperarPausa() : fin('agotado');
   };
   control.onclose = () => { if (intento === yo && !terminado) volverAProbar(1500, T.desconectado); };
   estado(T.conectandoAmigo);
@@ -271,8 +321,8 @@ function mensajeServidor(m) {
   }
   if (m.src !== anfitrion || !intento || p.connectionId !== intento.cid) return;
   if (m.type === 'ANSWER') {
-    if (p.metadata && p.metadata.rechazo === 'lleno') return fin(T.lleno, T.llenoTexto);
-    if (p.metadata && p.metadata.rechazo === 'agotado') return fin(T.agotado, T.agotadoTexto, false, true);
+    if (p.metadata && p.metadata.rechazo === 'lleno') return fin('lleno');
+    if (p.metadata && p.metadata.rechazo === 'agotado') return p.metadata.pausa ? esperarPausa() : fin('agotado');
     // Con el anfitrión en el móvil, ligera desde el principio (sin esperar a su aviso).
     if (p.metadata && p.metadata.ligero) cambiarCalidad('ligera');
     intento.enlace.ponerRemota(p.sdp).catch(() => volverAProbar(3000));
@@ -386,11 +436,20 @@ $('b-espejo').onclick = () => {
 
 $('b-salir').onclick = () => {
   enviar({ tipo: 'adios' });
-  setTimeout(() => fin(T.fuera, ''), 150);
+  setTimeout(() => fin('fuera'), 150);
 };
 
 $('reintentar').onclick = () => location.reload();
-$('fin-enlace').href = IDIOMA === 'es' ? '/' : '/en/';
+const enMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const conTienda = !enMovil && /Chrome\//.test(navigator.userAgent);
+$('fin-enlace').textContent = conTienda ? T.finExtension : T.finBoton;
+$('fin-enlace').href = conTienda ? 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji'
+  : enMovil ? (IDIOMA === 'es' ? '/favorito/' : '/en/bookmark/') : (IDIOMA === 'es' ? '/#instalar' : '/en/#install');
+$('fin-cuenta').href = IDIOMA === 'es' ? '/cuenta/' : '/en/account/';
+$('fin-pedir').onclick = async () => {
+  if (enMovil && navigator.share) { try { await navigator.share({ text: T.finPedirMensaje }); } catch {} return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(T.finPedirMensaje)}`, '_blank', 'noopener');
+};
 
 // Con el anfitrión en Pro: chat del grupo y votar «Siguiente». Todo pasa por el anfitrión, que lo
 // reparte; aquí solo se enseña (siempre como texto, nunca como HTML).
