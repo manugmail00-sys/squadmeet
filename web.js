@@ -42,7 +42,7 @@
     gratis: 'Gratis', gratisTxt: '45 minutos al día con hasta 3 amigos, y 30 más si invitas a alguien. Con Pro, sin límite de tiempo, más amigos, HD y chat.',
     proSiempreTxt: 'Pro para siempre', proMensualTxt: (f, renueva) => (renueva ? `Pro mensual · próximo cobro el ${f}` : `Pro hasta el ${f} (no se renueva)`),
     ventajas: ['Hasta 5 amigos', 'HD para tus amigos', 'Chat del grupo y votos'],
-    comprarSiempre: '<b>4,99 €</b> para siempre', comprarMensual: '<b>2,49 €</b> al mes', volverSuscribir: '<b>Volver a suscribirme</b> · 2,49 €/mes', pasarSiempre: '<b>Para siempre</b> · 4,99 €', gestionar: 'Gestionar o cancelar la suscripción', sinSuscripcion: 'La mensual se renueva cada mes; cancelas cuando quieras. Para siempre es un solo pago.',
+    comprarSiempre: '<b>4,99 €</b> para siempre', comprarMensual: '<b>2,49 €</b> al mes', volverSuscribir: '<b>Volver a suscribirme</b> · 2,49 €/mes', pasarSiempre: '<b>Para siempre</b> · 4,99 €', gestionar: 'Recibos y tarjeta en Whop', cancelarSus: 'Cancelar la suscripción', cancelarSeguro: '¿Cancelar la mensual?', cancelarTxt: (f) => `No se te volverá a cobrar.${f ? ` Sigues con Pro hasta el <strong>${f}</strong>, que ya está pagado.` : ''}`, cancelarSiempre: 'No se te volverá a cobrar. Tu Pro para siempre sigue igual.', cancelarSi: 'Sí, cancelar', cancelarNo: 'Seguir suscrito', cancelando: 'Cancelando…', cancelada: 'Suscripción cancelada', canceladaTxt: (f) => `No se te volverá a cobrar.${f ? ` Tienes Pro hasta el ${f}.` : ''}`, cancelarFallo: 'No hemos podido confirmar la cancelación. Cancélala en Whop o escríbenos a contacto@squadmeet.app.', cancelarWhop: 'Cancelar en Whop', sinSuscripcion: 'La mensual se renueva cada mes; cancelas cuando quieras. Para siempre es un solo pago.',
     extension: 'Extensión', extSi: 'Instalada en este navegador: tu cuenta ya vale en el panel de ome.tv.', extNo: 'No está en este navegador. Instálala y tu cuenta pasará sola al panel de ome.tv. ¿En el móvil? En el panel pulsa «Entrar».',
     navegadores: 'Navegadores con tu cuenta', este: 'Este navegador', navegador: 'Navegador', visto: (r) => `Usado ${r}`, cerrarSesion: 'Cerrar sesión',
     maxNav: 'Tu cuenta vale en hasta 3 navegadores a la vez. Si entras en otro, se cierra la sesión del que lleve más tiempo sin usarse.',
@@ -77,7 +77,7 @@
     gratis: 'Free', gratisTxt: '45 minutes a day with up to 3 friends, and 30 more if you invite someone. With Pro, no time limit, more friends, HD and chat.',
     proSiempreTxt: 'Pro forever', proMensualTxt: (f, renueva) => (renueva ? `Pro monthly · next charge on ${f}` : `Pro until ${f} (doesn’t renew)`),
     ventajas: ['Up to 5 friends', 'HD for your friends', 'Group chat and voting'],
-    comprarSiempre: '<b>€4.99</b> forever', comprarMensual: '<b>€2.49</b> a month', volverSuscribir: '<b>Subscribe again</b> · €2.49/mo', pasarSiempre: '<b>Forever</b> · €4.99', gestionar: 'Manage or cancel the subscription', sinSuscripcion: 'Monthly renews every month; cancel whenever you like. Forever is a single payment.',
+    comprarSiempre: '<b>€4.99</b> forever', comprarMensual: '<b>€2.49</b> a month', volverSuscribir: '<b>Subscribe again</b> · €2.49/mo', pasarSiempre: '<b>Forever</b> · €4.99', gestionar: 'Receipts and card on Whop', cancelarSus: 'Cancel the subscription', cancelarSeguro: 'Cancel the monthly plan?', cancelarTxt: (f) => `You won’t be charged again.${f ? ` You keep Pro until <strong>${f}</strong>, which is already paid for.` : ''}`, cancelarSiempre: 'You won’t be charged again. Your Pro forever stays the same.', cancelarSi: 'Yes, cancel', cancelarNo: 'Stay subscribed', cancelando: 'Cancelling…', cancelada: 'Subscription cancelled', canceladaTxt: (f) => `You won’t be charged again.${f ? ` You have Pro until ${f}.` : ''}`, cancelarFallo: 'We couldn’t confirm the cancellation. Cancel it on Whop or email us at contacto@squadmeet.app.', cancelarWhop: 'Cancel on Whop', sinSuscripcion: 'Monthly renews every month; cancel whenever you like. Forever is a single payment.',
     extension: 'Extension', extSi: 'Installed in this browser: your account already works in the ome.tv panel.', extNo: 'It’s not in this browser. Install it and your account moves to the ome.tv panel by itself. On your phone? In the panel tap “Sign in”.',
     navegadores: 'Browsers signed in', este: 'This browser', navegador: 'Browser', visto: (r) => `Used ${r}`, cerrarSesion: 'Sign out',
     maxNav: 'Your account works in up to 3 browsers at a time. If you sign in on another, the one unused for longest is signed out.',
@@ -354,6 +354,8 @@
     let fase = 'cargando', datos = {}, pedido = '', error = '', ocupado = false, enviadoEn = 0, pagado = false, recibido = '', ticket = '';
     // Tras volver de Whop: hasta cuándo se espera el aviso del pago antes de explicar qué puede pasar.
     let esperaPago = 0, sondeoPago = 0;
+    // Cancelar la mensual: '' | 'pregunta' | 'enviando' | 'hecha' | 'fallo'.
+    let cancelacion = '';
     const conError = (codigo) => T.errores[codigo] || T.errores.interno;
     // Vuelta de Whop (?pagado=1) y enlaces del correo (#entrar=…) o de Google (#google=…, #error=google).
     if (/[?&]pagado=1/.test(location.search)) {
@@ -400,10 +402,17 @@
     }
     function vistaDentro() {
       const correo = correoActual(), pro = !!datos.pro;
-      const gestion = datos.gestion ? `<a class="boton" href="${escH(datos.gestion)}" target="_blank" rel="noopener">${T.gestionar}</a>` : '';
+      const enWhop = (texto, clase) => (datos.gestion ? `<a class="${clase}" href="${escH(datos.gestion)}" target="_blank" rel="noopener">${texto}</a>` : '');
+      const finPagado = datos.plan === 'mensual' && datos.fin > Date.now() ? fechaLarga(datos.fin) : '';
+      const cancelar = cancelacion === 'hecha' ? `<div class="aviso-cuenta listo" role="status" data-cancelacion tabindex="-1"><div><h2>${T.cancelada}</h2><p>${T.canceladaTxt(finPagado)}</p></div></div>`
+        : cancelacion === 'fallo' ? `<div class="aviso-cuenta duda" role="alert" data-cancelacion tabindex="-1"><div><p>${T.cancelarFallo}</p><div class="acciones">${enWhop(T.cancelarWhop, 'boton pequeno')}</div></div></div>`
+          : cancelacion && datos.cancelable ? `<div class="aviso-cuenta duda" data-cancelacion tabindex="-1"><div><h2>${T.cancelarSeguro}</h2><p>${datos.plan === 'siempre' ? T.cancelarSiempre : T.cancelarTxt(finPagado)}</p>
+            <div class="acciones"><button class="boton pequeno oscuro" type="button" data-cancelar-si ${cancelacion === 'enviando' ? 'disabled' : ''}>${cancelacion === 'enviando' ? T.cancelando : T.cancelarSi}</button><button class="boton pequeno" type="button" data-cancelar-no ${cancelacion === 'enviando' ? 'disabled' : ''}>${T.cancelarNo}</button></div></div></div>` : '';
+      const enlacesPlan = [datos.cancelable && !cancelacion ? `<button class="boton-enlace" type="button" data-cancelar>${T.cancelarSus}</button>` : '', enWhop(T.gestionar, 'enlace-whop')].filter(Boolean).join(' · ');
+      const gestion = `${cancelar}${enlacesPlan ? `<p class="consejo">${enlacesPlan}</p>` : ''}`;
       const plan = !pro ? `<p>${T.gratisTxt}</p>${ventajas}<div class="planes-cuenta">${boton('siempre', T.comprarSiempre, 'oscuro')}${boton('mensual', T.comprarMensual, 'primario')}</div><p class="consejo">${T.sinSuscripcion}</p>`
-        : datos.plan === 'mensual' ? `${ventajas}<div class="planes-cuenta">${gestion}${datos.renueva === false ? boton('mensual', T.volverSuscribir, 'primario') : ''}${boton('siempre', T.pasarSiempre, 'oscuro')}</div><p class="consejo">${T.sinSuscripcion}</p>`
-          : `${ventajas}${gestion ? `<div class="planes-cuenta">${gestion}</div>` : ''}`;
+        : datos.plan === 'mensual' ? `${ventajas}<div class="planes-cuenta">${datos.renueva === false ? boton('mensual', T.volverSuscribir, 'primario') : ''}${boton('siempre', T.pasarSiempre, 'oscuro')}</div><p class="consejo">${T.sinSuscripcion}</p>${gestion}`
+          : `${ventajas}${gestion}`;
       const lista = (datos.dispositivos || []).map((n) => `<li><span class="nav-icono" aria-hidden="true">${/iPhone|Android|iPad/.test(n.nombre) ? '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>'}</span>
         <span class="nav-texto"><b>${escH(n.nombre || T.navegador)}</b><small>${n.este ? T.este : T.visto(relativo(n.visto))}</small></span>
         ${n.este ? '' : `<button class="boton pequeno" type="button" data-cerrar-otro="${escH(n.id)}">${T.cerrarSesion}</button>`}</li>`).join('');
@@ -544,7 +553,21 @@
       else if (b.hasAttribute('data-confirmar')) entrarCon(recibido, { enlace: ticket });
       else if (b.hasAttribute('data-comprobar')) { esperaPago = Date.now() + 30000; esperarPago(); render(); }
       else if (b.dataset.cerrarOtro) { b.disabled = true; await api('cerrar', { otro: b.dataset.cerrarOtro }); await cargar(); }
-      else if (b.hasAttribute('data-salir')) {
+      else if (b.hasAttribute('data-cancelar') || b.hasAttribute('data-cancelar-no')) {
+        cancelacion = b.hasAttribute('data-cancelar') ? 'pregunta' : '';
+        render();
+        const c = app.querySelector(cancelacion ? '[data-cancelacion]' : '[data-cancelar]');
+        if (c) c.focus();
+      } else if (b.hasAttribute('data-cancelar-si')) {
+        cancelacion = 'enviando';
+        render();
+        const d = await api('cancelar');
+        cancelacion = d.cuenta && !d.cancelable ? 'hecha' : 'fallo';
+        await cargar();
+        const c = app.querySelector('[data-cancelacion]');
+        if (c) c.focus();
+      } else if (b.hasAttribute('data-salir')) {
+        cancelacion = '';
         b.disabled = true;
         await api('salir');
         ponerCorreo('');

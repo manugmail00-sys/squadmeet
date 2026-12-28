@@ -31,7 +31,7 @@ const T = {
     noAbierto: 'Tu amigo todavía no tiene el grupo abierto. Esperando…',
     lleno: 'El grupo está lleno', llenoTexto: 'Ya no cabe nadie más en el grupo. Si alguien sale, vuelve a entrar.',
     agotado: 'Se ha acabado el tiempo gratis de tu amigo',
-    pausa: 'A tu amigo se le ha acabado el tiempo gratis. Espera aquí: si gana 30 minutos más, vuelves al grupo automáticamente.', pausaLarga: 'Si consigue más tiempo, este mismo enlace vuelve a funcionar. También puedes crear tú el grupo.',
+    pausa: 'A tu amigo se le ha acabado el tiempo gratis. Espera aquí: si gana 30 minutos más o se hace Pro, vuelves al grupo automáticamente.', pausaPro: 'A tu amigo se le ha acabado el tiempo gratis de hoy. Espera aquí: si se hace Pro, vuelves al grupo automáticamente.', pausaLarga: 'Si consigue más tiempo, este mismo enlace vuelve a funcionar. También puedes crear tú el grupo.',
     ultimoMinuto: 'A tu amigo le queda 1 minuto gratis hoy.',
     chat: 'Chat del grupo', escribir: 'Escribe al grupo…', enviar: 'Enviar', cerrar: 'Cerrar', tu: 'Tú', votar: 'Pedir siguiente',
     sinGiro: 'No se ha podido cambiar de cámara.',
@@ -67,7 +67,7 @@ const T = {
     noAbierto: "Your friend hasn't opened the group yet. Waiting…",
     lleno: 'The group is full', llenoTexto: 'There’s no room for anyone else in the group. If someone leaves, try again.',
     agotado: 'Your friend’s free time is up',
-    pausa: 'Your friend’s free time is up. Stay here: if they get 30 more minutes, you’ll be back in the group automatically.', pausaLarga: 'If they get more time, this same link will work again. You can also create the group yourself.',
+    pausa: 'Your friend’s free time is up. Stay here: if they get 30 more minutes or go Pro, you’ll be back in the group automatically.', pausaPro: 'Your friend’s free time for today is up. Stay here: if they go Pro, you’ll be back in the group automatically.', pausaLarga: 'If they get more time, this same link will work again. You can also create the group yourself.',
     ultimoMinuto: 'Your friend has 1 free minute left today.',
     chat: 'Group chat', escribir: 'Write to the group…', enviar: 'Send', cerrar: 'Close', tu: 'You', votar: 'Ask to skip',
     sinGiro: "Couldn't switch camera.",
@@ -135,9 +135,9 @@ function mostrar(id) {
 }
 // Con el grupo en pausa (a tu amigo se le acabó el tiempo y puede ganar 30 minutos) se le sigue llamando hasta
 // esta hora, y mientras solo se dice eso.
-let pausaHasta = 0;
+let pausaHasta = 0, textoPausa = '';
 function estado(texto) {
-  if (texto && pausaHasta) texto = T.pausa;
+  if (texto && pausaHasta) texto = textoPausa;
   $('estado').hidden = !texto;
   if (texto) $('estado-texto').textContent = texto;
 }
@@ -219,11 +219,15 @@ $('unirme').onclick = async () => {
   conectar();
 };
 
-function esperarPausa() {
-  if (!pausaHasta) pausaHasta = Date.now() + 10 * 60000;
+// Gastados también los 30 minutos (pausa: false) solo puede seguir con Pro: se espera menos, pero se espera, para que
+// quien paga justo entonces siga con su grupo. Los paneles antiguos no mandan «pausa»: allí el enlace deja de valer.
+function esperarPausa(pausa) {
+  if (pausa === undefined) return fin('agotado');
+  if (!pausaHasta) pausaHasta = Date.now() + (pausa ? 10 : 5) * 60000;
+  textoPausa = pausa ? T.pausa : T.pausaPro;
   $('remoto').srcObject = null;
   $('yo').hidden = false;
-  volverAProbar(4000, T.pausa);
+  volverAProbar(4000, textoPausa);
 }
 
 async function conectar() {
@@ -284,8 +288,7 @@ async function conectar() {
     else if (m.tipo === 'chat' && typeof m.texto === 'string') anadirMensaje(typeof m.de === 'string' ? m.de.slice(0, 40) : null, m.texto.slice(0, 200));
     else if (m.tipo === 'votos') pintarVotos(Number(m.n) || 0, Number(m.total) || 0, !!m.mio);
     else if (m.tipo === 'aviso' && m.que === 'minuto') avisar(T.ultimoMinuto);
-    // Los paneles antiguos no mandan «pausa»: allí el enlace deja de valer.
-    else if (m.tipo === 'agotado') m.pausa ? esperarPausa() : fin('agotado');
+    else if (m.tipo === 'agotado') esperarPausa(m.pausa);
   };
   control.onclose = () => { if (intento === yo && !terminado) volverAProbar(1500, T.desconectado); };
   estado(T.conectandoAmigo);
@@ -314,7 +317,8 @@ function mensajeServidor(m) {
     // En ese servidor no está el anfitrión: se prueba enseguida en el otro. Si no está en ninguno,
     // aún no ha abierto el grupo (o lo ha cerrado) y se espera un poco.
     sinAnfitrion.add(m.via);
-    if (sinAnfitrion.size < 2) return volverAProbar(300);
+    // Solo se cuenta con el otro si está abierto: con el nuestro bloqueado se quedaba esperándolo sin volver a llamar.
+    if (cartero.estados.some((e, i) => e === 'abierto' && !sinAnfitrion.has(i))) return volverAProbar(300);
     sinAnfitrion.clear();
     volverAProbar(4000, T.noAbierto);
     return;
@@ -322,7 +326,7 @@ function mensajeServidor(m) {
   if (m.src !== anfitrion || !intento || p.connectionId !== intento.cid) return;
   if (m.type === 'ANSWER') {
     if (p.metadata && p.metadata.rechazo === 'lleno') return fin('lleno');
-    if (p.metadata && p.metadata.rechazo === 'agotado') return p.metadata.pausa ? esperarPausa() : fin('agotado');
+    if (p.metadata && p.metadata.rechazo === 'agotado') return esperarPausa(p.metadata.pausa);
     // Con el anfitrión en el móvil, ligera desde el principio (sin esperar a su aviso).
     if (p.metadata && p.metadata.ligero) cambiarCalidad('ligera');
     intento.enlace.ponerRemota(p.sdp).catch(() => volverAProbar(3000));
