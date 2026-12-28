@@ -210,6 +210,7 @@ details.otra summary { cursor: pointer; font-weight: 700; min-height: 44px; disp
 .aviso.error { background: var(--coral); }
 .aviso.exito { background: var(--verde); }
 .progreso { margin: 26px 0 0; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
+.progreso .cuenta { padding: 0; }   /* .cuenta es también la página «Mi cuenta», con mucho margen */
 .progreso .barra { flex: 1; height: 14px; border: var(--borde); border-radius: 999px; background: var(--blanco); overflow: hidden; }
 .progreso .barra i { display: block; height: 100%; width: 0; background: var(--verde); border-right: var(--borde); transition: width 320ms cubic-bezier(.2, .8, .2, 1); }
 .paso-guia { margin-top: 18px; background: var(--blanco); border: var(--borde); border-radius: 20px; box-shadow: 7px 7px 0 var(--tinta); overflow: hidden; }
@@ -245,6 +246,14 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 .cookies p { margin: 8px 0 0; font-size: 15px; color: var(--tinta-2); }
 .cookies .botones { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
 .cookies .boton { flex: 1 1 140px; }
+/* En el móvil, bajito: que no tape el botón de instalar de la portada. */
+@media (max-width: 600px) {
+  .cookies { left: 8px; right: 8px; bottom: 8px; padding: 9px 11px; padding-bottom: calc(9px + env(safe-area-inset-bottom)); box-shadow: 4px 4px 0 var(--tinta); }
+  .cookies h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cookies p { margin: 0; font-size: 12.5px; line-height: 1.3; }
+  .cookies .botones { margin-top: 7px; gap: 8px; flex-wrap: nowrap; }
+  .cookies .boton { flex: 1 1 0; min-height: 44px; padding: 4px 10px; font-size: 15px; box-shadow: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -258,7 +267,7 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 .asistente .paso-guia .numero { display: none; }
 .paso-guia .explica { margin: 14px 0 0; font-size: 17.5px; color: var(--tinta-2); }
 
-/* Al volver de pagar en Payhip: cómo activar Pro */
+/* Al volver de pagar: cómo activar Pro */
 .dialogo-pro { max-width: 520px; width: calc(100% - 32px); border: var(--borde); border-radius: var(--radio); box-shadow: 8px 8px 0 var(--tinta); background: var(--papel); color: var(--tinta); padding: 26px 24px 22px; }
 .dialogo-pro::backdrop { background: rgba(20, 18, 16, .55); }
 .dialogo-pro h2 { margin: 0 0 14px; font-size: 26px; line-height: 1.1; }
@@ -368,52 +377,18 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 @media (max-width: 600px) { .navi-barra { font-size: 15px; gap: 5px 10px; padding: 9px 12px; } .navi-barra .largo { display: none; } .navi-barra .queda { flex-basis: 100%; } }
 .navi-reloj i { font-style: normal; }
 
-/* Pop-up del precio de Navidad: sale una vez por navegador (portada.js) y se va con NAVIDAD. */
-.con-luces, .navi-pop { --rojo: #dc0d2b; }
+.con-luces { --rojo: #dc0d2b; }
 .plan.con-luces .precio { color: var(--rojo); font-size: 58px; line-height: 1; }
 .plan.con-luces .precio small { color: var(--tinta); }
-.plan.con-luces .boton.oscuro, .navi-pop .comprar { background: var(--rojo); color: #fff; box-shadow: 5px 5px 0 var(--tinta); }
-.plan.con-luces .boton.oscuro:hover, .navi-pop .comprar:hover { box-shadow: 7px 7px 0 var(--tinta); }
-.navi-pop { max-width: 460px; overflow: visible; background: var(--amarillo); padding: 48px 24px 16px; }
-.navi-pop::backdrop { background: rgba(20, 18, 16, .7); }
-.navi-pop .navi-luces { border-radius: 13px 13px 0 0; }
-.navi-pop > .pegatina { position: absolute; top: -30px; left: 20px; z-index: 2; font-size: 17px; transform: rotate(-3deg); }
-.navi-pop .cerrar-dialogo { top: 27px; width: 44px; height: 44px; }
-.navi-pop h2 { font-size: 27px; margin: 0 48px 16px 0; }
-.navi-oferta { position: relative; background: var(--blanco); border: var(--borde); border-radius: 14px; box-shadow: 6px 6px 0 var(--tinta); }
-.navi-oferta p { margin: 0; }
-.navi-oferta .plazo { padding: 14px 18px 0; font-size: 16px; font-weight: 700; }
-.navi-oferta .grande { font: 400 92px/1 var(--titulo); letter-spacing: -.05em; color: var(--rojo); padding: 6px 14px 14px; white-space: nowrap; }
-.navi-oferta .luego { padding: 9px 18px; border-top: var(--borde); border-radius: 0 0 11px 11px; background: var(--papel); font-size: 16.5px; font-weight: 700; }
-.navi-oferta .luego b { font: 400 18px/1 var(--titulo); white-space: nowrap; }
-.navi-menos { position: absolute; top: -10px; right: -22px; width: 96px; height: 96px; }
-.navi-menos text { font: 400 21px var(--titulo); fill: #fff; text-anchor: middle; }
-.navi-menos .chico { font-size: 14px; }
-.navi-pop .navi-reloj { margin: 20px 0 16px; }
-.navi-pop .comprar { min-height: 62px; font-size: 20px; }
-.navi-pop .gratis { display: block; width: fit-content; margin: 12px auto 0; padding: 10px 8px; font-weight: 700; font-size: 16px; text-underline-offset: 3px; }
-.navi-pop .mini { margin: 2px 0 0; font-size: 14px; text-align: center; }
-.navi-pop :is(a, button):focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .navi-pop[open] .grande { animation: navi-sello .45s .18s cubic-bezier(.2, 1.3, .4, 1) backwards; }
-  .navi-pop[open] .navi-menos { animation: navi-giro .4s .5s cubic-bezier(.2, 1.4, .4, 1) backwards; }
-}
-@keyframes navi-sello { from { opacity: 0; transform: scale(1.7) rotate(-6deg); } }
-@keyframes navi-giro { from { opacity: 0; transform: scale(.2) rotate(-90deg); } }
-@media (max-width: 480px) {
-  .navi-pop { padding: 44px 18px 12px; }
-  .navi-pop h2 { font-size: 24px; margin-bottom: 14px; }
-  .navi-oferta .grande { font-size: clamp(56px, 18.5vw, 80px); }
-  .navi-menos { width: 78px; height: 78px; right: -19px; top: -10px; }
-  .navi-pop .navi-reloj { margin: 18px 0 14px; }
-}
-@media (max-width: 350px) { .navi-menos { display: none; } }
-/* Pantallas bajas (móvil tumbado): lo que no cabe se desplaza dentro. */
-@media (max-height: 620px) {
-  .navi-pop { overflow-y: auto; padding-top: 16px; }
-  .navi-pop .navi-luces { display: none; }
-  .navi-pop > .pegatina { position: static; display: table; margin-bottom: 12px; font-size: 14px; }
-  .navi-pop .cerrar-dialogo { top: 8px; }
-  .navi-oferta .grande { font-size: 60px; padding-block: 2px 8px; }
-  .navi-oferta .plazo { padding-top: 10px; }
-}
+.plan.con-luces .boton.oscuro { background: var(--rojo); color: #fff; box-shadow: 5px 5px 0 var(--tinta); }
+.plan.con-luces .boton.oscuro:hover { box-shadow: 7px 7px 0 var(--tinta); }
+
+/* Idiomas al pie, y la página «Ome.tv con amigos en el móvil». */
+.pie .lenguas { flex-basis: 100%; }
+.pie .lenguas [aria-current] { font-weight: 700; text-decoration: none; }
+.movil-pasos { display: grid; gap: 22px; margin: 28px 0; }
+.movil-pasos .tarjeta h2, .movil-pc h2 { font-size: 24px; margin: 0 0 12px; }
+.movil-pasos .lista { margin: 0; }
+[data-medidas] table { width: 100%; border-collapse: collapse; }
+[data-medidas] :is(th, td) { padding: 8px 4px; text-align: right; border-bottom: 2px solid var(--tinta); font-variant-numeric: tabular-nums; }
+[data-medidas] :is(th, td):first-child { text-align: left; }

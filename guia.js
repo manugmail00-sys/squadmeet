@@ -1,11 +1,11 @@
 // Guía del móvil: un asistente que enseña un paso cada vez, recuerda por dónde ibas, copia el código
 // del favorito y detecta solo cuándo lo has probado bien en esta misma página.
 (() => {
-  const ingles = document.documentElement.lang === 'en';
-  const T = ingles
-    ? { copiado: 'Copied ✓', copiar: 'Copy code', enlaceCopiado: 'Link copied ✓', copiarEnlace: 'Copy link', paso: (n, de) => `Step ${n} of ${de}` }
-    : { copiado: 'Copiado ✓', copiar: 'Copiar código', enlaceCopiado: 'Enlace copiado ✓', copiarEnlace: 'Copiar enlace', paso: (n, de) => `Paso ${n} de ${de}` };
-  const CLAVE = 'squadmeet:guia';
+  const main = document.querySelector('.guia');
+  const T = JSON.parse(main.dataset.textos);
+  const CLAVE = 'squadmeet:guia-4';   // el 4: los pasos que tiene (al cambiarlos, se empieza de nuevo)
+  // Hasta qué paso llega la gente (web.js; solo si han aceptado las cookies).
+  const medir = (que, datos) => { if (window.squadmeetMedir) window.squadmeetMedir(que, datos); };
 
   async function copiar(texto) {
     try { await navigator.clipboard.writeText(texto); } catch {
@@ -43,7 +43,6 @@
   const marcador = `javascript:(function(){if(window.__squadmeet){window.__squadmeet.mostrar();return}var s=document.createElement('script');s.src='${script}?v='+Date.now();document.documentElement.appendChild(s)})();`;
 
   // ── Asistente ───────────────────────────────────────────────────────────────────────────────
-  const main = document.querySelector('.guia');
   main.classList.add('asistente');
   let guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch {}
@@ -53,12 +52,12 @@
     const pasos = [...panel.querySelectorAll('.paso-guia')];
     plataformas[so] = { panel, pasos, actual: Math.min(Math.max(1, guardado[so] || 1), pasos.length) };
   }
-  let activa = ios ? 'ios' : android ? 'android' : (guardado.plataforma || 'ios');
+  let activa = ios ? 'ios' : android ? 'android' : (/^#(ios|android)$/.test(location.hash) ? location.hash.slice(1) : guardado.plataforma || 'ios');
 
   function pintar(so, enfocar) {
     const p = plataformas[so];
     p.pasos.forEach((s, i) => s.classList.toggle('actual', i + 1 === p.actual));
-    p.panel.querySelector('.cuenta').textContent = T.paso(p.actual, p.pasos.length);
+    p.panel.querySelector('.cuenta').textContent = T.paso.replace('{n}', p.actual).replace('{de}', p.pasos.length);
     p.panel.querySelector('.barra i').style.width = `${(p.actual / p.pasos.length) * 100}%`;
     if (enfocar) {
       const paso = p.pasos[p.actual - 1];
@@ -70,7 +69,9 @@
   }
   function ir(so, n) {
     const p = plataformas[so];
+    const antes = p.actual;
     p.actual = Math.min(Math.max(1, n), p.pasos.length);
+    if (p.actual > antes) medir(p.actual === p.pasos.length ? 'guia_terminada' : 'guia_paso', { paso: p.pasos[p.actual - 1].dataset.id, movil: so });
     pintar(so, true);
   }
 
@@ -93,13 +94,8 @@
     boton.addEventListener('click', async () => {
       await copiar(marcador);
       boton.textContent = T.copiado;
-      const paso = boton.closest('.paso-guia');
-      paso.classList.add('hecho');
-      setTimeout(() => {
-        boton.textContent = T.copiar;
-        const so = paso.dataset.plataforma;
-        if (plataformas[so].pasos[plataformas[so].actual - 1] === paso) ir(so, plataformas[so].actual + 1);
-      }, 900);
+      medir('guia_codigo', { movil: boton.closest('.paso-guia').dataset.plataforma });
+      setTimeout(() => { boton.textContent = T.copiar; }, 6000);
     });
   }
 
@@ -114,6 +110,7 @@
       if (!window.__squadmeet) return;
       clearInterval(vigilancia);
       paso.classList.add('hecho', 'celebra');
+      medir('guia_probada', { movil: activa });
       const ok = paso.querySelector('[data-probado]');
       if (ok) ok.hidden = false;
       setTimeout(() => { if (p.pasos[p.actual - 1] === paso) ir(activa, p.actual + 1); }, 1600);

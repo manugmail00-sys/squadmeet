@@ -326,7 +326,7 @@ function iniciarSquad() {
       tiempoHoy: 'Tiempo gratis de hoy',
       ganar30: '+30 min: invita por WhatsApp', gana30: '+30 min gratis si invitas a alguien:',
       invitarPor: (red) => `Invitar por ${red}`, copiarMensaje: 'Copiar el mensaje', otraApp: 'Invitar con otra app',
-      mensajeCopiado: 'Mensaje copiado. Pégalo donde quieras.', pegaInstagram: 'Mensaje copiado. Pégalo en un chat de Instagram.',
+      mensajeCopiado: 'Mensaje copiado. Pégalo donde quieras.', pegaInstagram: 'Mensaje copiado. Pégalo en un chat de Instagram.', pegaMessenger: 'Mensaje copiado. Pégalo en un chat de Messenger.', copiar1: 'Copiar', otra1: 'Otra app',
       mensajeInvitar: 'Prueba SquadMeet: sales en Ome.tv con tus amigos, todos en la misma imagen.',
       ultimoMinuto: 'Queda 1 minuto gratis hoy.',
       acabaConversacion: 'Se acabó el tiempo gratis de hoy. Terminad esta conversación: al pasar al siguiente, el grupo se pausa.',
@@ -433,7 +433,7 @@ function iniciarSquad() {
       tiempoHoy: 'Free time today',
       ganar30: '+30 min: invite on WhatsApp', gana30: '+30 free min if you invite someone:',
       invitarPor: (red) => `Invite on ${red}`, copiarMensaje: 'Copy the message', otraApp: 'Invite with another app',
-      mensajeCopiado: 'Message copied. Paste it anywhere.', pegaInstagram: 'Message copied. Paste it in an Instagram chat.',
+      mensajeCopiado: 'Message copied. Paste it anywhere.', pegaInstagram: 'Message copied. Paste it in an Instagram chat.', pegaMessenger: 'Message copied. Paste it in a Messenger chat.', copiar1: 'Copy', otra1: 'Other app',
       mensajeInvitar: 'Try SquadMeet: go on Ome.tv with your friends, all in the same picture.',
       ultimoMinuto: '1 free minute left today.',
       acabaConversacion: 'Your free time for today is up. Finish this conversation: when you skip to the next one, the group pauses.',
@@ -1951,12 +1951,17 @@ function iniciarSquad() {
     const abrir = (donde) => window.open(donde, '_blank', 'noopener');
     if (red === 'mas') {
       try { await navigator.share({ text: t.mensajeInvitar, url }); } catch { return; }
-    } else if (red === 'instagram' || red === 'copiar') {
+    } else if (red === 'instagram' || red === 'messenger' || red === 'copiar') {
       if (!(await copiarTexto(texto))) return;
-      avisarInvitar(red === 'copiar' ? t.mensajeCopiado : t.pegaInstagram);
+      avisarInvitar(red === 'copiar' ? t.mensajeCopiado : red === 'messenger' ? t.pegaMessenger : t.pegaInstagram);
       if (red === 'instagram') {
         await new Promise((r) => setTimeout(r, 900));
         abrir('https://www.instagram.com/direct/inbox/');
+      }
+      if (red === 'messenger') {
+        // En el móvil, la app con el enlace puesto; en el PC, los mensajes de Facebook (messenger.com cerró en 2026).
+        await new Promise((r) => setTimeout(r, 900));
+        abrir(esMovil() ? `fb-messenger://share/?link=${e(url)}` : 'https://www.facebook.com/messages/');
       }
     } else {
       abrir({
@@ -2106,6 +2111,7 @@ function iniciarSquad() {
     marca: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141210"/><rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ffd43b"/><rect x="17" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ff6b57"/><rect x="6.5" y="17" width="8.5" height="8.5" rx="2.4" fill="#5b8cff"/><rect x="17" y="17" width="8.5" height="8.5" rx="2.4" fill="#2fd38a"/></svg>',
     instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.8"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5h.01"/></svg>',
     snapchat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4c-2.9 0-4.6 2-4.6 4.8v2.3l-1.9.5c.2 1 1 1.5 1.7 1.8-.6 1.7-1.9 2.9-3.7 3.5.4 1 1.5 1.2 2.7 1.3.2.9.5 1.2 1.3 1.1 1.2-.2 1.9-.1 2.7.6.6.5 1.1.7 1.8.7s1.2-.2 1.8-.7c.8-.7 1.5-.8 2.7-.6.8.1 1.1-.2 1.3-1.1 1.2-.1 2.3-.3 2.7-1.3-1.8-.6-3.1-1.8-3.7-3.5.7-.3 1.5-.8 1.7-1.8l-1.9-.5V8.2c0-2.8-1.7-4.8-4.6-4.8z"/></svg>',
+    messenger: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-4.7 0-8.3 3.3-8.3 7.700 0 2.400 1 4.400 2.800 5.800V20.500l2.600-1.400c.9.200 1.900.4 2.900.4 4.7 0 8.3-3.400 8.3-7.800S16.700 4 12 4z"/><path d="m7.800 13.500 3-3.200 2.500 2 2.900-2.300"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h4l11 15h-4zM19 4.5l-5.8 6.3M10.8 13.2 5 19.5"/></svg>',
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.4 18.6z"/><path d="M9.2 9.3c.3 2.4 2.6 4.8 5.3 5.3l1-1.3-1.8-1-.9.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.9-1-1.8z"/></svg>',
     enviar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3.5 11l6.5 2.5L12.5 20z"/><path d="m10 13.5 4-4"/></svg>',
@@ -2243,8 +2249,9 @@ a.boton.oscuro { color: var(--papel); }
 .tiempo .barra i { display: block; height: 100%; background: var(--verde); border-right: 2px solid var(--tinta); }
 .tiempo.poco .barra i { background: var(--coral); }
 .tiempo .gana { font-weight: 700; font-size: 12.5px; }
-.redes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.red { appearance: none; height: 38px; padding: 0; border: 2px solid var(--tinta); border-radius: 10px; background: var(--blanco); color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
+.redes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.redes.de3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.red { appearance: none; height: 48px; padding: 0; font-family: inherit; font-weight: 700; font-size: 10.5px; line-height: 1; align-content: center; gap: 4px; border: 2px solid var(--tinta); border-radius: 10px; background: var(--blanco); color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
 .red.whatsapp { background: var(--verde); }
 .red:hover { background: var(--amarillo); }
 .red svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2417,6 +2424,41 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     const ahora = ventanaSesion();
     if (ahora !== pedíaSesion) { pedíaSesion = ahora; pintarPanel(); }
   }, 1000);
+
+  // ── Cuántos baneos hay en Ome.tv ──────────────────────────────────────────────────────────────
+  // Para saber si salir en grupo aumenta los baneos: totales por día, sin identificador ni datos de nadie
+  // (medir() en senal/api.js), una vez por navegador, día y cosa. Un baneo solo cuenta si en esta misma página
+  // ya se había hablado con alguien: si el aviso ya estaba al entrar, es de otro día.
+  const CLAVE_MEDIDO = 'squadmeet:medido';
+  let hablado = 0, habladoEnGrupo = 0, baneoVisto = false;
+  function medir(que) {
+    let m = {};
+    try { m = JSON.parse(localStorage.getItem(CLAVE_MEDIDO)) || {}; } catch {}
+    if (m.dia !== hoy()) m = { dia: hoy(), que: [] };
+    if (m.que.includes(que)) return;
+    m.que.push(que);
+    // Sin almacén no se podría evitar contar dos veces: entonces no se cuenta.
+    try { localStorage.setItem(CLAVE_MEDIDO, JSON.stringify(m)); } catch { return; }
+    fetch(API + 'medir', { method: 'POST', body: JSON.stringify({ que }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  }
+  setInterval(() => {
+    const ahora = Date.now();
+    const amigos = [...invitados.values()].filter((i) => i.estado === 'conectado');
+    if (buscarDesconocido().length) {
+      hablado = ahora;
+      if (amigos.length) habladoEnGrupo = ahora;
+      medir(amigos.length ? 'grupo' : 'solo');
+    }
+    const v = document.querySelector('.ban-popup');
+    const baneo = !!v && v.getBoundingClientRect().width > 0;
+    if (baneo && !baneoVisto && hablado) {
+      // En grupo: con amigos en la última conversación (o hasta 2 minutos antes).
+      const enGrupo = habladoEnGrupo && hablado - habladoEnGrupo < 120000;
+      medir(enGrupo ? 'baneo-grupo' : 'baneo-solo');
+      if (enGrupo && amigos.some((i) => ahora - i.conectadoEn < 120000)) medir('baneo-amigo');
+    }
+    baneoVisto = baneo;
+  }, 2000);
 
   const nombreDe = (inv, textos = t) => inv.nombre || textos.amigo([...invitados.values()].indexOf(inv) + 1);
 
@@ -2612,10 +2654,10 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
 
   // Las redes para invitar: la última es copiar el mensaje o, en el móvil, el menú de compartir del sistema.
   function filaRedes(conWhatsapp) {
-    const redes = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['snapchat', 'Snapchat'], ['telegram', 'Telegram'], ['x', 'X']].slice(conWhatsapp ? 0 : 1);
-    const boton = (red, nombre, icono) => `<button class="red ${red}" data-accion="invitar" data-red="${red}" aria-label="${esc(nombre)}" title="${esc(nombre)}">${icono}</button>`;
-    return `<div class="redes">${redes.map(([red, nombre]) => boton(red, t.invitarPor(nombre), red === 'telegram' ? ICONOS.enviar : ICONOS[red])).join('')}${
-      navigator.share && esMovil() ? boton('mas', t.otraApp, ICONOS.compartir) : boton('copiar', t.copiarMensaje, ICONOS.copiar)}</div>`;
+    const redes = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['snapchat', 'Snapchat'], ['messenger', 'Messenger'], ['telegram', 'Telegram'], ['x', 'X']].slice(conWhatsapp ? 0 : 1);
+    const boton = (red, nombre, icono, corto) => `<button class="red ${red}" data-accion="invitar" data-red="${red}" aria-label="${esc(nombre)}" title="${esc(nombre)}">${icono}<span>${esc(corto)}</span></button>`;
+    return `<div class="redes ${conWhatsapp ? '' : 'de3'}">${redes.map(([red, nombre]) => boton(red, t.invitarPor(nombre), red === 'telegram' ? ICONOS.enviar : ICONOS[red], nombre)).join('')}${
+      navigator.share && esMovil() ? boton('mas', t.otraApp, ICONOS.compartir, t.otra1) : boton('copiar', t.copiarMensaje, ICONOS.copiar, t.copiar1)}</div>`;
   }
   // Tiempo gratis de hoy (con un grupo abierto, o antes de crearlo).
   function bloqueTiempo() {

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- El título es el nombre que tendrá el favorito al guardarlo: así no hay que renombrarlo. -->
+<title>squad</title>
+<meta name="description" content="Guide étape par étape pour utiliser SquadMeet sur iPhone ou Android avec un favori.">
+<meta name="robots" content="noindex">
+<link rel="alternate" hreflang="es" href="https://squadmeet.app/favorito/">
+<link rel="alternate" hreflang="en" href="https://squadmeet.app/en/bookmark/">
+<link rel="alternate" hreflang="fr" href="https://squadmeet.app/fr/favori/">
+<link rel="alternate" hreflang="pt" href="https://squadmeet.app/pt/favorito/">
+<link rel="alternate" hreflang="ro" href="https://squadmeet.app/ro/marcaj/">
+<link rel="alternate" hreflang="x-default" href="https://squadmeet.app/en/bookmark/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://senal.squadmeet.app wss://senal.squadmeet.app wss://0.peerjs.com https://squadmeet-73y6k.pages.dev https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#fff6e5">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icono.png">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<link rel="preload" href="/fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilo.css?v=f67f556b99">
+</head>
+<body>
+<a class="salto" href="#contenido">Aller au contenu</a>
+<header class="cabecera">
+  <div class="ancho">
+    <a class="marca" href="/fr/" aria-label="SquadMeet, home"><svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141210"/><rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ffd43b"/><rect x="17" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ff6b57"/><rect x="6.5" y="17" width="8.5" height="8.5" rx="2.4" fill="#5b8cff"/><rect x="17" y="17" width="8.5" height="8.5" rx="2.4" fill="#2fd38a"/></svg>SquadMeet</a>
+    <nav aria-label="Langue"><a class="idioma" href="/en/bookmark/" hreflang="en" lang="en">English</a></nav>
+  </div>
+</header>
+<main class="guia" id="contenido" data-textos="{&quot;copiado&quot;:&quot;Copié ✓ Continue avec le 2&quot;,&quot;copiar&quot;:&quot;Copier le code&quot;,&quot;enlaceCopiado&quot;:&quot;Lien copié ✓&quot;,&quot;copiarEnlace&quot;:&quot;Copier le lien&quot;,&quot;paso&quot;:&quot;Étape {n} sur {de}&quot;}">
+  <div class="ancho">
+    <h1>SquadMeet sur ton téléphone</h1>
+    <p class="intro">Tu le prépares une seule fois. Ensuite, sur ome.tv, touche simplement « squad ».</p>
+    <div class="aviso" id="en-pc" hidden>
+      <p><strong>Ce guide est pour ton téléphone.</strong></p>
+      <div class="qr"><img src="qr.svg" width="120" height="120" alt=""><p>Scanne le code avec l’appareil photo de ton téléphone pour l’ouvrir. Sur ordinateur, c’est plus simple avec l’ <a href="/fr/#install">extension</a>.</p></div>
+    </div>
+    <div class="pestanas" role="tablist" aria-label="Ton téléphone">
+      <button role="tab" type="button" id="t-ios" aria-controls="ios" aria-selected="true">iPhone</button>
+      <button role="tab" type="button" id="t-android" aria-controls="android" aria-selected="false" tabindex="-1">Android</button>
+    </div>
+    <div id="ios" role="tabpanel" aria-labelledby="t-ios">
+      <div class="aviso safari"><p><strong>Fais tout dans Safari.</strong> Ça ne marche pas dans Chrome ni dans Instagram, TikTok ou WhatsApp.</p></div>
+      <div class="aviso error" id="otro-navegador" hidden>
+        <p><strong>Tu n’es pas dans Safari.</strong> Copie le lien de ce guide, ouvre Safari et colle-le dans la barre d’adresse.</p>
+        <button class="boton pequeno" type="button" id="copiar-enlace">Copier le lien</button>
+      </div>
+      <div class="progreso" aria-hidden="true"><span class="cuenta"></span><span class="barra"><i></i></span></div>
+      <section class="paso-guia" id="ios-1" data-plataforma="ios" data-paso="1" data-id="guardar" aria-labelledby="ios-1-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="70" y="48" width="120" height="7" rx="3.5" fill="#d9d3c7"/><rect x="70" y="62" width="150" height="7" rx="3.5" fill="#d9d3c7"/>
+<rect x="52" y="86" width="196" height="166" rx="16" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<text x="68" y="112" font-size="12" font-weight="700" text-anchor="start" fill="#625d55">Partager</text>
+<rect x="64" y="122" width="172" height="34" rx="9" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="78" y="144" font-size="13" font-weight="700" text-anchor="start" fill="#141210">Copier</text>
+<rect x="64" y="162" width="172" height="34" rx="9" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><text x="78" y="184" font-size="13" font-weight="700" text-anchor="start" fill="#141210">Ajouter aux favoris</text>
+<path d="m216 171 2.6 5.4 6 .9-4.3 4.1 1 5.9-5.3-2.8-5.3 2.8 1-5.9-4.3-4.1 6-.9z" fill="#141210"/>
+<rect x="64" y="202" width="172" height="34" rx="9" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="78" y="224" font-size="13" font-weight="700" text-anchor="start" fill="#141210">Ajouter un signet</text>
+<circle cx="222" cy="179" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="222" cy="179" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 1 sur 4</p>
+    <h2 id="ios-1-t" tabindex="-1">Copie le code et enregistre cette page</h2>
+    <ol><li>Touche <span class="tecla">Copier le code</span>, juste en dessous.</li><li>Touche <span class="tecla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12"/></svg> Partager</span> (ou <span class="tecla">⋯</span> puis <span class="tecla">Partager</span>).</li><li>Touche <span class="tecla">Ajouter aux favoris</span> puis <span class="tecla">Enregistrer</span>. Garde le nom « squad ».</li></ol>
+    <div class="acciones-paso"><button class="boton primario ancho-total copiar-marcador" type="button">Copier le code</button></div>
+    <details class="problema"><summary>Je ne vois pas « Ajouter aux favoris »</summary><p>Fais défiler la liste vers le haut : c’est souvent plus bas. « Ajouter un signet » marche aussi si tu choisis le dossier Favoris.</p></details>
+    <div class="navegar"><span></span><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="ios-2" data-plataforma="ios" data-paso="2" data-id="pegar" data-auto aria-labelledby="ios-2-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<text x="150" y="56" font-size="13" font-weight="700" text-anchor="middle" fill="#141210">Modifier le signet</text><text x="236" y="56" font-size="13" font-weight="700" text-anchor="end" fill="#5b8cff">OK</text>
+<rect x="58" y="70" width="184" height="34" rx="8" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="92" font-size="13" font-weight="700" text-anchor="start" fill="#141210">squad</text>
+<rect x="58" y="112" width="184" height="34" rx="8" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="134" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">javascript:(function(){if…</text>
+<circle cx="224" cy="129" r="9" fill="#d9d3c7" stroke="#141210" stroke-width="2"/><path d="m220.5 125.5 7 7m0-7-7 7" stroke="#141210" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="66" y="150" width="62" height="28" rx="8" fill="#141210"/><text x="97" y="169" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">Coller</text>
+<rect x="58" y="196" width="130" height="7" rx="3.5" fill="#d9d3c7"/><circle cx="224" cy="129" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="224" cy="129" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 2 sur 4</p>
+    <h2 id="ios-2-t" tabindex="-1">Colle le code dans le favori</h2>
+    <ol><li>Touche la barre d’adresse.</li><li><strong>Maintiens le doigt</strong> sur <span class="tecla">squad</span> jusqu’à ce qu’un menu apparaisse, puis touche <span class="tecla">Modifier</span>.</li><li>Touche l’adresse, efface-la avec <span class="tecla">ⓧ</span>, maintiens le doigt sur le champ vide et touche <span class="tecla">Coller</span>. Enregistre.</li><li>Touche encore la barre d’adresse puis <span class="tecla">squad</span> : cette page le détecte toute seule.</li></ol>
+    <div class="acciones-paso"><p class="aviso exito" data-probado hidden role="status">Ça marche ! Le favori est bien réglé.</p></div>
+    <details class="problema"><summary>« Modifier » n’apparaît pas</summary><p>Si la page s’ouvre au lieu du menu, tu as relâché trop tôt : maintiens le doigt sur « squad » une seconde. Si rien ne change, ouvre tes signets, entre dans Favoris, touche « Modifier » en bas puis « squad ».</p></details>
+<details class="problema"><summary>« Coller » n’apparaît pas</summary><p>Reviens à l’étape 1 et touche encore « Copier le code ».</p></details>
+<details class="problema"><summary>Rien ne se passe</summary><p>L’adresse du favori doit commencer par « javascript: ». Recommence cette étape.</p></details>
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="ios-3" data-plataforma="ios" data-paso="3" data-id="escritorio" aria-labelledby="ios-3-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="70" y="48" width="120" height="7" rx="3.5" fill="#d9d3c7"/><rect x="70" y="62" width="90" height="7" rx="3.5" fill="#d9d3c7"/>
+<rect x="62" y="80" width="182" height="120" rx="14" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<rect x="70" y="88" width="166" height="32" rx="8" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/>
+<rect x="80" y="96" width="18" height="13" rx="2" fill="none" stroke="#141210" stroke-width="2"/><path d="M85 113h8" stroke="#141210" stroke-width="2"/>
+<text x="104" y="108" font-size="11" font-weight="700" text-anchor="start" fill="#141210">Version pour ordinateur</text>
+<text x="80" y="142" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Réglages du site web</text><text x="80" y="172" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Masquer la barre</text>
+<path d="M70 128h166M70 158h166" stroke="#d9d3c7" stroke-width="2"/>
+<rect x="56" y="206" width="188" height="34" rx="17" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="150" y="228" font-size="12.5" font-weight="700" text-anchor="middle" fill="#141210">ome.tv</text><text x="66" y="228" font-size="18" font-weight="700" text-anchor="start" fill="#141210">‹</text><text x="232" y="228" font-size="16" font-weight="700" text-anchor="end" fill="#141210">⋯</text><circle cx="89" cy="104" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="89" cy="104" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 3 sur 4</p>
+    <h2 id="ios-3-t" tabindex="-1">Ouvre ome.tv en version pour ordinateur</h2>
+    <ol><li>Touche <span class="tecla">Ouvrir ome.tv</span>.</li><li>Touche <span class="tecla">aA</span> (ou <span class="tecla">⋯</span>) → <span class="tecla">Version pour ordinateur</span>.</li><li>Si ome.tv te demande de te connecter, choisis Facebook : avec Google, Safari reste souvent bloqué.</li></ol>
+    <div class="acciones-paso"><a class="boton oscuro ancho-total" href="https://ome.tv/" target="_blank" rel="noopener">Ouvrir ome.tv</a></div>
+    <details class="problema"><summary>Je n’ai pas Facebook</summary><p>Ouvre Réglages → Apps → Safari et désactive le suivi intersite et le blocage des pop-ups. Reviens sur ome.tv, recharge et connecte-toi avec Google. Tu peux ensuite les réactiver.</p></details>
+<details class="problema"><summary>Ça saute entre ome.tv et m.ome.tv</summary><p>Ouvre Réglages → Apps → Safari → Version pour ordinateur, touche Modifier et supprime m.ome.tv. Puis recommence cette étape.</p></details>
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="ios-4" data-plataforma="ios" data-paso="4" data-id="listo" aria-labelledby="ios-4-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="70" y="48" width="120" height="7" rx="3.5" fill="#d9d3c7"/>
+<rect x="62" y="66" width="176" height="122" rx="14" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<g transform="translate(76 80)"><rect width="22" height="22" rx="6" fill="#141210"/><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="#ffd43b"/><rect x="11.5" y="4" width="6.5" height="6.5" rx="1.6" fill="#ff6b57"/><rect x="4" y="11.5" width="6.5" height="6.5" rx="1.6" fill="#5b8cff"/><rect x="11.5" y="11.5" width="6.5" height="6.5" rx="1.6" fill="#2fd38a"/></g>
+<text x="106" y="96" font-size="14" font-weight="700" text-anchor="start" fill="#141210">SquadMeet</text>
+<rect x="76" y="114" width="140" height="7" rx="3.5" fill="#d9d3c7"/><rect x="76" y="132" width="148" height="36" rx="9" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><text x="150" y="155" font-size="13" font-weight="700" text-anchor="middle" fill="#141210">Create group</text>
+<rect x="56" y="206" width="188" height="34" rx="17" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="150" y="228" font-size="12.5" font-weight="700" text-anchor="middle" fill="#141210">ome.tv</text><text x="66" y="228" font-size="18" font-weight="700" text-anchor="start" fill="#141210">‹</text><text x="232" y="228" font-size="16" font-weight="700" text-anchor="end" fill="#141210">⋯</text><circle cx="210" cy="150" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="210" cy="150" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 4 sur 4</p>
+    <h2 id="ios-4-t" tabindex="-1">C’est prêt. Chaque fois que tu veux l’utiliser</h2>
+    <ol><li>Va sur ome.tv.</li><li>Touche la barre d’adresse puis <span class="tecla">squad</span> dans les favoris.</li><li>Touche <span class="tecla">Create group</span> et envoie le lien à tes amis.</li></ol>
+    <div class="acciones-paso"><a class="boton primario ancho-total" href="https://ome.tv/" target="_blank" rel="noopener">Ouvrir ome.tv</a></div>
+    
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="enlace-boton" type="button" data-ir="inicio">Recommencer</button></div>
+  </div>
+</section>
+      <details class="todos-pasos"><summary>Voir toutes les étapes en liste</summary><ol><li><strong>Copie le code et enregistre cette page.</strong> Touche <span class="tecla">Copier le code</span>, juste en dessous. Touche <span class="tecla"> Partager</span> (ou <span class="tecla">⋯</span> puis <span class="tecla">Partager</span>). Touche <span class="tecla">Ajouter aux favoris</span> puis <span class="tecla">Enregistrer</span>. Garde le nom « squad ».</li><li><strong>Colle le code dans le favori.</strong> Touche la barre d’adresse. <strong>Maintiens le doigt</strong> sur <span class="tecla">squad</span> jusqu’à ce qu’un menu apparaisse, puis touche <span class="tecla">Modifier</span>. Touche l’adresse, efface-la avec <span class="tecla">ⓧ</span>, maintiens le doigt sur le champ vide et touche <span class="tecla">Coller</span>. Enregistre. Touche encore la barre d’adresse puis <span class="tecla">squad</span> : cette page le détecte toute seule.</li><li><strong>Ouvre ome.tv en version pour ordinateur.</strong> Touche <span class="tecla">Ouvrir ome.tv</span>. Touche <span class="tecla">aA</span> (ou <span class="tecla">⋯</span>) → <span class="tecla">Version pour ordinateur</span>. Si ome.tv te demande de te connecter, choisis Facebook : avec Google, Safari reste souvent bloqué.</li><li><strong>C’est prêt. Chaque fois que tu veux l’utiliser.</strong> Va sur ome.tv. Touche la barre d’adresse puis <span class="tecla">squad</span> dans les favoris. Touche <span class="tecla">Create group</span> et envoie le lien à tes amis.</li></ol></details>
+    </div>
+    <div id="android" role="tabpanel" aria-labelledby="t-android" hidden>
+      <div class="progreso" aria-hidden="true"><span class="cuenta"></span><span class="barra"><i></i></span></div>
+      <section class="paso-guia" id="android-1" data-plataforma="android" data-paso="1" data-id="guardar" aria-labelledby="android-1-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="56" y="40" width="162" height="30" rx="15" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="60" font-size="12" font-weight="700" text-anchor="start" fill="#141210">squadmeet.app</text><text x="236" y="61" font-size="20" font-weight="700" text-anchor="middle" fill="#141210">⋮</text>
+<rect x="118" y="76" width="128" height="140" rx="12" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<g fill="none" stroke="#141210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M130 96h12m-5-5 5 5-5 5"/><path d="m170 89 2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#ffd43b"/><path d="M200 89v12m-5-5 5 5 5-5"/><circle cx="229" cy="96" r="6.5"/></g>
+<path d="M126 114h112" stroke="#d9d3c7" stroke-width="2"/>
+<text x="130" y="138" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Nouvel onglet</text><text x="130" y="164" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Historique</text><text x="130" y="190" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Favoris</text>
+<rect x="64" y="206" width="172" height="34" rx="8" fill="#141210" stroke="#141210" stroke-width="2.5"/><text x="78" y="228" font-size="11.5" font-weight="700" text-anchor="start" fill="#ffffff">Ajouté aux favoris</text><text x="224" y="228" font-size="12" font-weight="700" text-anchor="end" fill="#ffd43b">Modifier</text>
+<circle cx="171" cy="96" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="171" cy="96" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 1 sur 4</p>
+    <h2 id="android-1-t" tabindex="-1">Copie le code et enregistre cette page</h2>
+    <ol><li>Dans Chrome, touche <span class="tecla">Copier le code</span>, juste en dessous.</li><li>Touche <span class="tecla">⋮</span> puis l’étoile <span class="tecla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span>.</li><li>En bas, touche tout de suite <span class="tecla">Modifier</span>.</li></ol>
+    <div class="acciones-paso"><button class="boton primario ancho-total copiar-marcador" type="button">Copier le code</button></div>
+    <details class="problema"><summary>Le message a disparu</summary><p>Touche ⋮ → Favoris, puis les trois points à côté de « squad » et Modifier.</p></details>
+    <div class="navegar"><span></span><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="android-2" data-plataforma="android" data-paso="2" data-id="pegar" data-auto aria-labelledby="android-2-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<text x="64" y="58" font-size="18" font-weight="700" text-anchor="start" fill="#141210">←</text><text x="90" y="58" font-size="13" font-weight="700" text-anchor="start" fill="#141210">Modifier le favori</text>
+<text x="64" y="88" font-size="11" font-weight="600" text-anchor="start" fill="#625d55">Nom</text><rect x="58" y="94" width="184" height="32" rx="8" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="115" font-size="13" font-weight="700" text-anchor="start" fill="#141210">squad</text>
+<text x="64" y="146" font-size="11" font-weight="600" text-anchor="start" fill="#625d55">URL</text><rect x="58" y="152" width="184" height="32" rx="8" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><text x="70" y="173" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">javascript:(function(){if…</text>
+<rect x="150" y="190" width="62" height="28" rx="8" fill="#141210"/><text x="181" y="209" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">Coller</text>
+<circle cx="224" cy="168" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="224" cy="168" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 2 sur 4</p>
+    <h2 id="android-2-t" tabindex="-1">Colle le code dans l’URL</h2>
+    <ol><li>Touche <span class="tecla">URL</span>, efface tout, garde le doigt et touche <span class="tecla">Coller</span>. Reviens avec <span class="tecla">←</span>.</li><li>Touche la barre d’adresse et écris <span class="tecla">squad</span>.</li><li>Touche la suggestion avec l’étoile <span class="tecla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span> : cette page le détecte toute seule.</li></ol>
+    <div class="acciones-paso"><p class="aviso exito" data-probado hidden role="status">Ça marche ! Le favori est bien réglé.</p></div>
+    <details class="problema"><summary>La suggestion avec l’étoile n’apparaît pas</summary><p>Écris « squad » lentement et attends une seconde. Sinon, recommence l’étape 1.</p></details>
+<details class="problema"><summary>« Coller » n’apparaît pas</summary><p>Reviens à l’étape 1 et touche encore « Copier le code ».</p></details>
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="android-3" data-plataforma="android" data-paso="3" data-id="escritorio" aria-labelledby="android-3-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="56" y="40" width="162" height="30" rx="15" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="60" font-size="12" font-weight="700" text-anchor="start" fill="#141210">ome.tv</text><text x="236" y="61" font-size="20" font-weight="700" text-anchor="middle" fill="#141210">⋮</text>
+<rect x="104" y="76" width="142" height="150" rx="12" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<text x="116" y="102" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Nouvel onglet</text><text x="116" y="130" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Partager…</text>
+<rect x="110" y="144" width="130" height="34" rx="8" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><text x="118" y="166" font-size="11" font-weight="700" text-anchor="start" fill="#141210">Version ordinateur</text>
+<rect x="218" y="153" width="15" height="15" rx="3" fill="#141210"/><path d="m221.5 160.5 3 3 5-6" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="116" y="204" font-size="11.5" font-weight="600" text-anchor="start" fill="#141210">Paramètres</text>
+<circle cx="226" cy="161" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="226" cy="161" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 3 sur 4</p>
+    <h2 id="android-3-t" tabindex="-1">Ouvre ome.tv en version pour ordinateur</h2>
+    <ol><li>Touche <span class="tecla">Ouvrir ome.tv</span>.</li><li>Touche <span class="tecla">⋮</span> et active <span class="tecla">Version pour ordinateur</span>. Chrome s’en souvient pour ome.tv.</li></ol>
+    <div class="acciones-paso"><a class="boton oscuro ancho-total" href="https://ome.tv/" target="_blank" rel="noopener">Ouvrir ome.tv</a></div>
+    
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="boton pequeno" type="button" data-ir="siguiente">C’est fait →</button></div>
+  </div>
+</section>
+<section class="paso-guia" id="android-4" data-plataforma="android" data-paso="4" data-id="listo" aria-labelledby="android-4-t">
+  <div class="dibujo" aria-hidden="true"><svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+<path d="M42 252V34a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v218" fill="#fff6e5" stroke="#141210" stroke-width="3.5"/>
+<rect x="124" y="19" width="52" height="11" rx="5.5" fill="#141210"/>
+<rect x="56" y="40" width="188" height="30" rx="15" fill="#ffffff" stroke="#141210" stroke-width="2.5"/><text x="70" y="60" font-size="12.5" font-weight="700" text-anchor="start" fill="#141210">squad</text>
+<rect x="56" y="76" width="188" height="30" rx="10" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><path d="m73 83 2 4.2 4.6.7-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.7z" fill="#141210"/><text x="90" y="96" font-size="12.5" font-weight="700" text-anchor="start" fill="#141210">squad</text>
+<rect x="62" y="116" width="176" height="110" rx="14" fill="#ffffff" stroke="#141210" stroke-width="3"/>
+<g transform="translate(76 130)"><rect width="22" height="22" rx="6" fill="#141210"/><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="#ffd43b"/><rect x="11.5" y="4" width="6.5" height="6.5" rx="1.6" fill="#ff6b57"/><rect x="4" y="11.5" width="6.5" height="6.5" rx="1.6" fill="#5b8cff"/><rect x="11.5" y="11.5" width="6.5" height="6.5" rx="1.6" fill="#2fd38a"/></g>
+<text x="106" y="146" font-size="14" font-weight="700" text-anchor="start" fill="#141210">SquadMeet</text><rect x="76" y="166" width="148" height="36" rx="9" fill="#ffd43b" stroke="#141210" stroke-width="2.5"/><text x="150" y="189" font-size="13" font-weight="700" text-anchor="middle" fill="#141210">Create group</text>
+<circle cx="224" cy="91" r="19" fill="none" stroke="#ff6b57" stroke-width="4.5"/><circle cx="224" cy="91" r="7.5" fill="#ff6b57" stroke="#141210" stroke-width="2.5"/></svg></div>
+  <div class="cuerpo">
+    <p class="numero">Étape 4 sur 4</p>
+    <h2 id="android-4-t" tabindex="-1">C’est prêt. Chaque fois que tu veux l’utiliser</h2>
+    <ol><li>Va sur ome.tv.</li><li>Touche la barre, écris <span class="tecla">squad</span> et touche la suggestion avec l’étoile.</li><li>Touche <span class="tecla">Create group</span> et envoie le lien à tes amis.</li></ol>
+    <div class="acciones-paso"><a class="boton primario ancho-total" href="https://ome.tv/" target="_blank" rel="noopener">Ouvrir ome.tv</a></div>
+    
+    <div class="navegar"><button class="enlace-boton" type="button" data-ir="atras">← Retour</button><button class="enlace-boton" type="button" data-ir="inicio">Recommencer</button></div>
+  </div>
+</section>
+      <details class="todos-pasos"><summary>Voir toutes les étapes en liste</summary><ol><li><strong>Copie le code et enregistre cette page.</strong> Dans Chrome, touche <span class="tecla">Copier le code</span>, juste en dessous. Touche <span class="tecla">⋮</span> puis l’étoile <span class="tecla"></span>. En bas, touche tout de suite <span class="tecla">Modifier</span>.</li><li><strong>Colle le code dans l’URL.</strong> Touche <span class="tecla">URL</span>, efface tout, garde le doigt et touche <span class="tecla">Coller</span>. Reviens avec <span class="tecla">←</span>. Touche la barre d’adresse et écris <span class="tecla">squad</span>. Touche la suggestion avec l’étoile <span class="tecla"></span> : cette page le détecte toute seule.</li><li><strong>Ouvre ome.tv en version pour ordinateur.</strong> Touche <span class="tecla">Ouvrir ome.tv</span>. Touche <span class="tecla">⋮</span> et active <span class="tecla">Version pour ordinateur</span>. Chrome s’en souvient pour ome.tv.</li><li><strong>C’est prêt. Chaque fois que tu veux l’utiliser.</strong> Va sur ome.tv. Touche la barre, écris <span class="tecla">squad</span> et touche la suggestion avec l’étoile. Touche <span class="tecla">Create group</span> et envoie le lien à tes amis.</li></ol></details>
+    </div>
+  </div>
+</main>
+<footer class="pie">
+  <div class="ancho">
+    <a class="marca" href="/fr/" aria-label="SquadMeet, home"><svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141210"/><rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ffd43b"/><rect x="17" y="6.5" width="8.5" height="8.5" rx="2.4" fill="#ff6b57"/><rect x="6.5" y="17" width="8.5" height="8.5" rx="2.4" fill="#5b8cff"/><rect x="17" y="17" width="8.5" height="8.5" rx="2.4" fill="#2fd38a"/></svg>SquadMeet</a>
+    <nav aria-label="Informations">
+      <a href="/en/privacy/">Confidentialité</a>
+      <a href="/en/cookies/">Cookies</a>
+      <a href="/en/terms/">Conditions</a>
+      <a href="mailto:contacto@squadmeet.app">contacto@squadmeet.app</a>
+      <button class="boton-enlace" type="button" data-cookies="abrir">Gérer les cookies</button>
+    </nav>
+    <nav class="lenguas" aria-label="Langue">
+      <a href="/" hreflang="es" lang="es">Español</a>
+      <a href="/en/" hreflang="en" lang="en">English</a>
+      <a href="/fr/" hreflang="fr" lang="fr" aria-current="true">Français</a>
+      <a href="/pt/" hreflang="pt" lang="pt">Português</a>
+      <a href="/ro/" hreflang="ro" lang="ro">Română</a>
+    </nav>
+    <p class="aviso-legal">© 2026 SquadMeet. SquadMeet est un projet indépendant, sans lien avec Ome.tv. Réservé aux plus de 18 ans, comme Ome.tv.</p>
+  </div>
+</footer>
+<section class="cookies" id="aviso-cookies" role="dialog" aria-labelledby="cookies-t" aria-describedby="cookies-d" data-ga="G-JFQ3VHGXZY" hidden>
+  <h2 id="cookies-t">Cookies</h2>
+  <p id="cookies-d">Avec ton accord, Google Analytics compte les visites et les pages utiles. <a href="/en/cookies/">En savoir plus</a>.</p>
+  <div class="botones"><button class="boton pequeno" type="button" data-cookies="no">Refuser</button><button class="boton primario pequeno" type="button" data-cookies="si">Accepter</button></div>
+</section>
+<script src="/guia.js?v=5931560639"></script>
+<script src="/web.js?v=34a55acf2c"></script>
+</body>
+</html>

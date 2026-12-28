@@ -148,12 +148,21 @@
     ponerL(CLAVE_E, JSON.stringify({ cuenta: d.cuenta, pro: !!d.pro, plan: d.plan || null, hasta: d.hasta || 0 }));
     pintarNav();
   }
+  // Un hecho suelto en Google Analytics. Sin permiso no existe gtag y no se manda nada.
+  function medir(que, datos = {}) { if (window.gtag) window.gtag('event', que, datos); }
+  window.squadmeetMedir = medir;
+  // La compra se ve en la pestaña del pago y en la que lo abrió: se cuenta una sola vez.
+  function compraHecha(plan) {
+    let t = 0;
+    try { t = +localStorage.getItem('squadmeet:compra') || 0; localStorage.setItem('squadmeet:compra', String(Date.now())); } catch {}
+    if (Date.now() - t > 3600000) medir('compra_hecha', { plan: plan || '' });
+  }
   function pintarNav() {
     const e = estadoGuardado(), si = dentro();
     for (const a of document.querySelectorAll('[data-cuenta-nav]')) {
       a.classList.toggle('dentro', si);
       a.classList.toggle('pro', si && !!e.pro);
-      a.querySelector('span').textContent = si ? T.miCuenta : T.entrar;
+      a.querySelector('span').textContent = si ? a.dataset.dentro || T.miCuenta : a.dataset.fuera || T.entrar;
     }
   }
   pintarNav();
@@ -287,6 +296,7 @@
       return;
     }
     urlPago = d.url;
+    medir('compra_inicio', { plan: cual });
     if (nuevo) ponerCorreo(nuevo);
     clearInterval(sondeo);
     sondeo = setInterval(comprobar, 4000);
@@ -305,6 +315,7 @@
       clearInterval(sondeo);
       sondeo = 0;
       if (conExtension) window.postMessage({ tipo: 'squadmeet:pro' }, location.origin);
+      compraHecha(d.plan);
       pintar('listo', d);
       if (alComprar) alComprar();
     } else if (Date.now() - desde > 120000 && !dialogo.querySelector('.consejo')) pintar('esperando');
@@ -374,6 +385,19 @@
       }
       return `<div class="aviso-cuenta listo"><span class="sello-pro" aria-hidden="true">${CHECK}</span><div><h2>${T.pagadoTitulo}</h2><p>${T.pagadoFuera}</p></div></div>`;
     }
+    // Solo la recibe el dueño de SquadMeet (DUENO en senal/wrangler.jsonc): baneos de Ome.tv, los últimos 30 días.
+    function vistaMedidas(m) {
+      const dias = Object.keys(m).sort().slice(-30);
+      const total = (k) => dias.reduce((s, d) => s + (m[d][k] || 0), 0);
+      const fila = (nombre, usos, baneos) => `<tr><th scope="row">${nombre}</th><td>${usos}</td><td>${baneos}</td><td>${usos ? (100 * baneos / usos).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr>`;
+      return `<section class="caja-cuenta" data-medidas>
+          <h2>Baneos en Ome.tv</h2>
+          <p>Últimos 30 días. Un uso es un navegador que ha hablado con alguien ese día. Esto solo lo ves tú.</p>
+          <div class="tabla"><table><thead><tr><th></th><th scope="col">Usos</th><th scope="col">Baneos</th><th scope="col">%</th></tr></thead>
+          <tbody>${fila('Sin amigos', total('solo'), total('baneo-solo'))}${fila('En grupo', total('grupo'), total('baneo-grupo'))}</tbody></table></div>
+          <p class="consejo">De los baneos en grupo, ${total('baneo-amigo')} llegaron en los 2 minutos después de entrar un amigo.</p>
+        </section>`;
+    }
     function vistaDentro() {
       const correo = correoActual(), pro = !!datos.pro;
       const gestion = datos.gestion ? `<a class="boton" href="${escH(datos.gestion)}" target="_blank" rel="noopener">${T.gestionar}</a>` : '';
@@ -390,6 +414,7 @@
             <p class="plan-cuenta-linea"><span class="insignia-plan${pro ? ' pro' : ''}">${pro ? 'PRO' : T.gratis}</span>${pro ? (datos.plan === 'mensual' ? T.proMensualTxt(fechaLarga(datos.fin || datos.hasta), datos.renueva !== false) : T.proSiempreTxt) : ''}</p></div></div>
           ${plan}
         </section>
+        ${datos.medidas ? vistaMedidas(datos.medidas) : ''}
         <section class="caja-cuenta">
           <h2>${T.extension}</h2>
           <p>${conExtension ? T.extSi : T.extNo}</p>
@@ -459,6 +484,7 @@
       else if (pagado && (d.error === 'red' || (d.pendientes || []).length)) fase = 'pagando';
       else if (fase !== 'codigo') fase = 'fuera';
       if (pagado && (fase === 'dentro' || fase === 'pagando') && !d.pro) esperarPago();
+      if (pagado && fase === 'dentro' && d.pro) compraHecha(d.plan);
       render();
     }
     // Whop avisa del pago en unos segundos: se pregunta cada 3 s durante 2 minutos (una sola vez a la vez).
@@ -543,6 +569,20 @@
     });
   }
 
+  // El enlace de idioma de la cabecera ofrece el del navegador, si la página está en él (sin llevarte solo).
+  const enlaceIdioma = document.querySelector('.cabecera .idioma');
+  if (enlaceIdioma) {
+    for (const l of (navigator.languages || [navigator.language || '']).map((x) => x.slice(0, 2).toLowerCase())) {
+      if (l === document.documentElement.lang) break;
+      const alt = document.querySelector(`link[rel="alternate"][hreflang="${l}"]`), nombre = document.querySelector(`.lenguas [hreflang="${l}"]`);
+      if (!alt || !nombre) continue;
+      enlaceIdioma.href = new URL(alt.href).pathname;
+      enlaceIdioma.lang = enlaceIdioma.hreflang = l;
+      enlaceIdioma.textContent = nombre.textContent;
+      break;
+    }
+  }
+
   const aviso = document.getElementById('aviso-cookies');
   if (!aviso) return;
   const ID = aviso.dataset.ga;
@@ -580,6 +620,15 @@
       document.cookie = `${nombre}=; Max-Age=0; path=/`;
     }
   }
+
+  // Lo que se hace en la web (Google Analytics, y solo si se ha aceptado): ir a la tienda, empezar la guía y comprar.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    if (a.hostname === 'chromewebstore.google.com') medir('clic_tienda');
+    else if (a.matches('[data-guia]')) medir('clic_guia_movil');
+    else if (a.pathname.endsWith('/squadmeet-extension.zip')) medir('descarga_zip');
+  }, true);
 
   function mostrar() {
     aviso.hidden = false;
