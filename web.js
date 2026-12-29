@@ -398,6 +398,12 @@
           <div class="tabla"><table><thead><tr><th></th><th scope="col">Usos</th><th scope="col">Baneos</th><th scope="col">%</th></tr></thead>
           <tbody>${fila('Sin amigos', total('solo'), total('baneo-solo'))}${fila('En grupo', total('grupo'), total('baneo-grupo'))}</tbody></table></div>
           <p class="consejo">De los baneos en grupo, ${total('baneo-amigo')} llegaron en los 2 minutos después de entrar un amigo.</p>
+        </section>
+        <section class="caja-cuenta" data-embudo>
+          <h2>Pago</h2>
+          <p>Últimos 30 días, desde el 29/12. Cada cuenta cuenta una vez; la tuya no.</p>
+          <div class="tabla"><table><thead><tr><th scope="col">Abrieron el pago</th><th scope="col">Pagaron</th><th scope="col">%</th></tr></thead>
+          <tbody><tr><td>${total('pago-abierto')}</td><td>${total('pago-hecho')}</td><td>${total('pago-abierto') ? (100 * total('pago-hecho') / total('pago-abierto')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
         </section>`;
     }
     function vistaDentro() {
