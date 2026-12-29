@@ -75,13 +75,8 @@
   }
   if (movil) elegir(document.getElementById(ios ? 't-iphone' : 't-android'));
 
-  // Desde «Ya eres Pro» se llega a la versión con Pro abierta (en el móvil el favorito ya trae Pro).
-  const verPro = () => {
-    const d = document.getElementById(T.instalarPro);
-    if (location.hash !== `#${d.id}`) return;
-    if (!movil) { elegir(document.getElementById('t-pc')); d.open = true; }
-    (movil ? d.closest('section') : d).scrollIntoView();
-  };
+  // Enlaces antiguos a la versión con Pro (ahora es la misma de la tienda): a la sección de instalar.
+  const verPro = () => { if (/^#(instalar|install)-pro$/.test(location.hash)) document.querySelector('#instalar, #install').scrollIntoView(); };
   window.addEventListener('hashchange', verPro);
   verPro();
 

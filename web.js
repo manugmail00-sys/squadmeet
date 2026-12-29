@@ -22,14 +22,14 @@
     siempre: 'Pro para siempre · 4,99\u00a0€', mensual: 'Pro mensual · 2,49\u00a0€/mes',
     correo: 'Tu correo', ayudaCorreo: 'Será tu cuenta, sin contraseña. Revísalo: con él entrarás desde otros navegadores.', pagar: 'Continuar al pago', mal: 'Escribe bien tu correo.',
     seguro: 'Pago seguro en Whop, con tarjeta u otros métodos. Pro se activa solo en cuanto termines.',
-    sinExt: 'Aún no tienes la extensión con Pro en este navegador: no pasa nada, al terminar te decimos cómo instalarla y ya serás Pro.',
+    sinExt: 'Aún no tienes la extensión en este navegador: no pasa nada, al terminar la instalas y ya serás Pro.',
     esperando: 'Completa el pago en Whop', esperandoTxt: (c) => `Termina el pago en la ventana de Whop (cuenta <strong>${c}</strong>). Esto se actualiza solo.`,
     reabrir: 'Abrir el pago', lento: () => 'Si ya has pagado y esto no cambia, espera un momento o escríbenos a contacto@squadmeet.app.',
     listo: '¡Ya eres Pro!', mensualTxt: (f, renueva) => (renueva ? `Pro mensual: próximo cobro el ${f}. Cancelas cuando quieras desde Mi cuenta.` : `Tienes Pro hasta el ${f}.`), siempreTxt: 'Para siempre, sin más pagos.',
     tuCuenta: (c) => `Tu cuenta es <strong>${c}</strong>: entra con ella en cualquier navegador y tendrás Pro.`,
     conExt: 'Ya está activo en tu extensión SquadMeet: abre ome.tv y crea tu grupo, sin límite.',
-    instala: 'Instala en este navegador la versión con Pro (la de la tienda de Chrome aún no lo reconoce) y Pro estará ahí al momento. ¿En otro ordenador o en el móvil? En el panel de SquadMeet pulsa «Entrar» y escribe tu correo.',
-    abrir: 'Abrir ome.tv', instalar: 'Instalar SquadMeet', instalarPro: 'Instalar la versión con Pro', cerrar: 'Cerrar', irCuenta: 'Ver mi cuenta',
+    instala: 'Instala SquadMeet en este navegador y Pro estará ahí al momento. Si ya lo tenías, reinicia el navegador para que se actualice. ¿En otro ordenador o en el móvil? En el panel de SquadMeet pulsa «Entrar» y escribe tu correo.',
+    abrir: 'Abrir ome.tv', instalar: 'Instalar SquadMeet', cerrar: 'Cerrar', irCuenta: 'Ver mi cuenta',
     instalada: '¡SquadMeet instalado!', instaladaTxt: 'Abre ome.tv: el panel de SquadMeet sale arriba a la derecha. Crea un grupo y manda el enlace a tus amigos.', yaPro: 'Y ya eres Pro:',
     // Mi cuenta
     entraTitulo: 'Entra en SquadMeet', entraTexto: 'Sin contraseñas: te mandamos un código a tu correo. Con tu cuenta, tu Pro te sigue a cualquier navegador.',
@@ -58,14 +58,14 @@
     siempre: 'Pro forever · €4.99', mensual: 'Pro monthly · €2.49/mo',
     correo: 'Your email', ayudaCorreo: 'It becomes your account, no password. Double-check it: you’ll use it to sign in on other browsers.', pagar: 'Continue to payment', mal: 'Check your email address.',
     seguro: 'Secure payment on Whop, by card or other methods. Pro turns on by itself as soon as you’re done.',
-    sinExt: 'You don’t have the extension with Pro in this browser yet: no problem, we’ll show you how to install it when you’re done and you’ll be Pro.',
+    sinExt: 'You don’t have the extension in this browser yet: no problem, install it when you’re done and you’ll be Pro.',
     esperando: 'Finish paying on Whop', esperandoTxt: (c) => `Finish the payment in the Whop window (account <strong>${c}</strong>). This updates by itself.`,
     reabrir: 'Open the payment', lento: () => 'If you’ve already paid and this doesn’t change, wait a moment or write to contacto@squadmeet.app.',
     listo: 'You’re Pro!', mensualTxt: (f, renueva) => (renueva ? `Pro monthly: next charge on ${f}. Cancel whenever you like from My account.` : `You have Pro until ${f}.`), siempreTxt: 'Forever, no more payments.',
     tuCuenta: (c) => `Your account is <strong>${c}</strong>: sign in with it in any browser and you’ll have Pro.`,
     conExt: 'It’s already on in your SquadMeet extension: open ome.tv and create your group, no limits.',
-    instala: 'Install the version with Pro in this browser (the Chrome store one doesn’t recognize it yet) and Pro will be there right away. On another computer or your phone? In the SquadMeet panel tap “Sign in” and type your email.',
-    abrir: 'Open ome.tv', instalar: 'Install SquadMeet', instalarPro: 'Install the version with Pro', cerrar: 'Close', irCuenta: 'Go to my account',
+    instala: 'Install SquadMeet in this browser and Pro will be there right away. Already had it? Restart the browser so it updates. On another computer or your phone? In the SquadMeet panel tap “Sign in” and type your email.',
+    abrir: 'Open ome.tv', instalar: 'Install SquadMeet', cerrar: 'Close', irCuenta: 'Go to my account',
     instalada: 'SquadMeet is installed!', instaladaTxt: 'Open ome.tv: the SquadMeet panel shows up at the top right. Create a group and send the link to your friends.', yaPro: 'And you’re Pro:',
     entraTitulo: 'Sign in to SquadMeet', entraTexto: 'No passwords: we email you a code. With an account, your Pro follows you to any browser.',
     google: 'Continue with Google', oCorreo: 'or with your email', mandarCodigo: 'Email me a code', enviando: 'Sending…',
@@ -263,7 +263,7 @@
         <p><strong>${datos.plan === 'mensual' ? T.mensualTxt(fecha, datos.renueva !== false) : T.siempreTxt}</strong></p>
         <p>${T.tuCuenta(escH(correo))}</p>
         <p>${conExtension ? T.conExt : T.instala}</p>
-        <div class="acciones">${conExtension ? `<a class="boton primario" href="https://ome.tv/" target="_blank" rel="noopener">${T.abrir}</a>` : `<a class="boton primario" href="/${es ? '#instalar-pro' : 'en/#install-pro'}" data-cerrar>${T.instalarPro}</a>`}${location.pathname === PAGINA_CUENTA ? `<button class="boton" type="button" data-cerrar>${T.cerrar}</button>` : `<a class="boton" href="${PAGINA_CUENTA}">${T.irCuenta}</a>`}</div></div>`;
+        <div class="acciones">${conExtension ? `<a class="boton primario" href="https://ome.tv/" target="_blank" rel="noopener">${T.abrir}</a>` : `<a class="boton primario" href="/${es ? '#instalar' : 'en/#install'}" data-cerrar>${T.instalar}</a>`}${location.pathname === PAGINA_CUENTA ? `<button class="boton" type="button" data-cerrar>${T.cerrar}</button>` : `<a class="boton" href="${PAGINA_CUENTA}">${T.irCuenta}</a>`}</div></div>`;
     }
     for (const b of dialogo.querySelectorAll('[data-cerrar]')) b.addEventListener('click', () => dialogo && dialogo.close());
   }
@@ -427,7 +427,7 @@
         <section class="caja-cuenta">
           <h2>${T.extension}</h2>
           <p>${conExtension ? T.extSi : T.extNo}</p>
-          ${conExtension ? `<a class="boton primario" href="https://ome.tv/" target="_blank" rel="noopener">${T.abrir}</a>` : `<a class="boton primario" href="/${es ? '#instalar' : 'en/#install'}${pro ? '-pro' : ''}">${pro ? T.instalarPro : T.instalar}</a>`}
+          ${conExtension ? `<a class="boton primario" href="https://ome.tv/" target="_blank" rel="noopener">${T.abrir}</a>` : `<a class="boton primario" href="/${es ? '#instalar' : 'en/#install'}">${T.instalar}</a>`}
         </section>
         <section class="caja-cuenta">
           <h2>${T.navegadores}</h2>
@@ -650,7 +650,6 @@
     if (!a) return;
     if (a.hostname === 'chromewebstore.google.com') medir('clic_tienda');
     else if (a.matches('[data-guia]')) medir('clic_guia_movil');
-    else if (a.pathname.endsWith('/squadmeet-extension.zip')) medir('descarga_zip');
   }, true);
 
   function mostrar() {
