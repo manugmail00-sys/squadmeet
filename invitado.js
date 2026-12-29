@@ -35,7 +35,7 @@ const T = {
     ultimoMinuto: 'A tu amigo le queda 1 minuto gratis hoy.',
     sinImagen: 'Con la cámara apagada no sales en la imagen. Se te sigue oyendo.',
     clip: 'Grabar un clip de 30 s', clipParar: 'Parar el clip', clipGraba: (n) => (n ? `${n} está grabando un clip` : 'Grabando un clip'),
-    clipGuardado: 'Clip guardado', clipMal: 'No se ha podido grabar el clip.', clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar',
+    clipGuardado: 'Clip guardado', clipMal: 'No se ha podido grabar el clip.', clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar', clipBorrar: 'Borrar el clip',
     clipNota: 'Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.', clipNoLlego: 'El vídeo no ha llegado.',
     clipLuego: 'El vídeo te llega al terminar la llamada, para que no vaya a tirones.',
     clipSales: 'Si abres TikTok ahora, tu cámara se para. El clip te espera aquí al terminar.', clipArrastra: 'Vídeo descargado. Arrástralo a la página de TikTok que se ha abierto.',
@@ -77,7 +77,7 @@ const T = {
     ultimoMinuto: 'Your friend has 1 free minute left today.',
     sinImagen: 'With your camera off you’re not in the picture. They can still hear you.',
     clip: 'Record a 30 s clip', clipParar: 'Stop the clip', clipGraba: (n) => (n ? `${n} is recording a clip` : 'Recording a clip'),
-    clipGuardado: 'Clip saved', clipMal: 'The clip couldn’t be recorded.', clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save',
+    clipGuardado: 'Clip saved', clipMal: 'The clip couldn’t be recorded.', clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save', clipBorrar: 'Delete the clip',
     clipNota: 'Save them before you close this page. If you post them, ask the stranger and your friends first.', clipNoLlego: 'The video didn’t arrive.',
     clipLuego: 'You get the video when the call ends, so the call stays smooth.',
     clipSales: 'If you open TikTok now, your camera stops. The clip will be here when you finish.', clipArrastra: 'Video downloaded. Drag it onto the TikTok page that just opened.',
@@ -538,7 +538,7 @@ $('b-votar').onclick = () => enviar({ tipo: 'voto', si: !miVoto });
 
 // Clips: los graba el navegador del anfitrión y llegan aquí solos, al terminar. Durante la llamada solo se ve una
 // miniatura; al terminar el grupo salen todos, con «Guardar» y «TikTok».
-let grabandoClip = null, clipViene = 0, clipAbierto = null, resto = null;
+let numClip = 0, grabandoClip = null, clipViene = 0, clipAbierto = null, resto = null;
 const clips = [];
 const faltanClips = () => Date.now() < clipViene || clips.some((c) => !c.archivo && !c.mal);
 const tiempoClip = (s) => `0:${String(s).padStart(2, '0')}`;
@@ -587,7 +587,7 @@ function nuevoClip(m) {
   if (typeof m.id !== 'string' || clips.some((c) => c.id === m.id) || !/^data:image\/jpeg;base64,[\w+/=]+$/.test(m.mini || '')) return;
   const c = { id: m.id, mini: m.mini, seg: Math.max(1, Math.min(60, Math.round(Number(m.seg)) || 30)), lleva: 0, archivo: null, alCambiar: [] };
   clips.push(c);
-  c.nombre = `${T.clipNum(clips.length)} · ${tiempoClip(c.seg)}`;
+  c.nombre = `${T.clipNum(++numClip)} · ${tiempoClip(c.seg)}`;
   const fila = document.createElement('li'), foto = document.createElement('button'), datos = document.createElement('div'), nombre = document.createElement('span');
   foto.type = 'button';
   foto.className = 'foto-clip';
@@ -597,14 +597,29 @@ function nuevoClip(m) {
   nombre.textContent = c.nombre;
   datos.append(nombre, ...botonesClip(c));
   fila.append(foto, datos);
+  c.fila = fila;
   $('fin-lista').prepend(fila);
-  $('fin-clips').hidden = false;
   $('fin-grupo').hidden = true;
-  $('b-mini').style.backgroundImage = `url(${c.mini})`;
-  $('b-mini-n').textContent = clips.length;
-  $('b-mini').hidden = false;
+  pintarMini();
   avisarCambio(c);
   avisar(T.clipGuardado, 2500);
+}
+// La miniatura de la llamada, con el último clip y cuántos hay.
+function pintarMini() {
+  const ultimo = clips[clips.length - 1];
+  $('fin-clips').hidden = $('b-mini').hidden = !ultimo;
+  if (!ultimo) return;
+  $('b-mini').style.backgroundImage = `url(${ultimo.mini})`;
+  $('b-mini-n').textContent = clips.length;
+}
+// La X borra el clip, solo aquí: a los demás les llega igual.
+function borrarClip(c) {
+  if (!c) return;
+  clips.splice(clips.indexOf(c), 1);
+  c.fila.remove();
+  if (c.url) URL.revokeObjectURL(c.url);
+  verClip(null);
+  pintarMini();
 }
 function videoDe(c) {
   const v = document.createElement('video');
@@ -633,7 +648,12 @@ function verClip(c) {
 }
 $('b-clip').onclick = () => enviar({ tipo: 'clip', que: grabandoClip ? 'parar' : 'grabar' });
 $('b-mini').onclick = () => verClip(clipAbierto ? null : clips[clips.length - 1]);
-$('clip-cerrar').onclick = () => verClip(null);
+$('clip-cerrar').onclick = () => borrarClip(clipAbierto);
+// Tocar fuera (o Escape) cierra sin borrar.
+addEventListener('click', (e) => { if (clipAbierto && !e.target.closest('#clip, #b-mini')) verClip(null); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && clipAbierto) verClip(null); });
+$('clip-cerrar').title = T.clipBorrar;
+$('clip-cerrar').setAttribute('aria-label', T.clipBorrar);
 function mensajeClip(yo, m) {
   if (m.que === 'listo') { clipViene = 0; nuevoClip(m); }
   else if (m.que === 'mal') { clipViene = 0; grabandoClip = null; pintarGrabando(); avisar(T.clipMal); revisarResto(); }

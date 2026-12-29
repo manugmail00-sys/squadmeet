@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         SquadMeet
-// @version      1.7.0.8
+// @version      1.7.0.9
 // @description  Ome.tv con hasta 3 amigos a la vez · Ome.tv with up to 3 friends at once
 // @namespace    https://squadmeet.app/
 // @homepageURL  https://squadmeet.app/
@@ -348,7 +348,7 @@ function iniciarSquad() {
       ultimoMinuto: 'Queda 1 minuto gratis hoy.',
       clip: 'Grabar un clip de 30 s', clipParar: 'Parar', clipGraba: (n) => `${n} está grabando un clip`, clipGuardado: 'Clip guardado', clipMal: 'No se ha podido grabar el clip.',
       clipEnviando: 'Enviando los clips a tus amigos. No cierres esta página todavía.',
-      clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar', cerrar1: 'Cerrar',
+      clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar', clipBorrar: 'Borrar el clip', cerrar1: 'Cerrar',
       clipNota: 'Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.',
       clipSales: 'Si abres TikTok ahora, tu cámara se para. El clip te espera aquí al terminar.', clipArrastra: 'Vídeo descargado. Arrástralo a la página de TikTok que se ha abierto.',
       escritorioTitulo: 'Que Ome.tv se abra siempre así', hecho1: 'Ya lo he hecho',
@@ -461,7 +461,7 @@ function iniciarSquad() {
       ultimoMinuto: '1 free minute left today.',
       clip: 'Record a 30 s clip', clipParar: 'Stop', clipGraba: (n) => `${n} is recording a clip`, clipGuardado: 'Clip saved', clipMal: 'The clip couldn’t be recorded.',
       clipEnviando: 'Sending the clips to your friends. Don’t close this page yet.',
-      clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save', cerrar1: 'Close',
+      clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save', clipBorrar: 'Delete the clip', cerrar1: 'Close',
       clipNota: 'Save them before you close this page. If you post them, ask the stranger and your friends first.',
       clipSales: 'If you open TikTok now, your camera stops. The clip will be here when you finish.', clipArrastra: 'Video downloaded. Drag it onto the TikTok page that just opened.',
       escritorioTitulo: 'Make Ome.tv always open like this', hecho1: 'I’ve done it',
@@ -1238,7 +1238,8 @@ function iniciarSquad() {
   // Ome.tv no recibe nada de esto: ni la pegatina ni los botones van en la imagen que ve el desconocido.
   const CLIP_SEGUNDOS = 30;
   let clip = null, clips = [], clipAbierto = null, clipAviso = '', cerrandoClip = null;
-  const tipoClip = () => (typeof MediaRecorder === 'undefined' ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x)) || '');
+  // En el móvil no se ofrece (Manuel, 29/12): ya junta todas las cámaras. Los amigos tampoco ven el botón si el anfitrión está en el móvil.
+  const tipoClip = () => (typeof MediaRecorder === 'undefined' || esMovil() ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x)) || '');
   // ¿Comprime el vídeo la gráfica? Si le toca al procesador, el clip va más pequeño: a 720×1280 acumulaba retraso (13 s de
   // más al cerrarlo) y se lo quitaba a la llamada. Se pregunta al entrar el primer amigo; mientras no se sepa, pequeño.
   let graficaClip = null;
@@ -1363,7 +1364,7 @@ function iniciarSquad() {
           const c = { id: este.id, mini: este.mini, seg: este.seg, blob, archivo: new File([blob], `squadmeet-${este.id}.${tipo === 'video/mp4' ? 'mp4' : 'webm'}`, { type: tipo }) };
           clips.push(c);
           // Tope de memoria: se va antes uno ya guardado que uno sin guardar.
-          if (clips.length > (esMovil() ? 6 : 12)) clips.splice(Math.max(0, clips.findIndex((x) => x.guardado)), 1);
+          if (clips.length > (esMovil() ? 6 : 12)) clips.splice(Math.max(0, clips.findIndex((x) => x.guardado || x.borrado)), 1);
           for (const a of este.para) {
             a.cola.push(c);
             enviarA(a, { tipo: 'clip', que: 'listo', id: c.id, mini: c.mini, seg: c.seg });
@@ -1524,21 +1525,26 @@ function iniciarSquad() {
   const vueltaClip = () => (163 * (1 - Math.min(1, (Date.now() - clip.desde) / (CLIP_SEGUNDOS * 1000)))).toFixed(1);
   const anilloClip = () => `<svg viewBox="0 0 60 60" aria-hidden="true"><circle class="aro" cx="30" cy="30" r="26"/>${clip ? `<circle class="lleno" cx="30" cy="30" r="26" style="stroke-dashoffset:${vueltaClip()}"/><rect x="21" y="21" width="18" height="18" rx="4"/>` : '<circle class="rojo" cx="30" cy="30" r="18"/>'}</svg>`;
   const fotoClip = (c, dentro = '') => `<button class="foto-clip" data-accion="clip-ver" data-id="${c.id}" style="background-image:url(${c.mini})" aria-label="${t.clipVer}" title="${t.clipVer}">${dentro}</button>`;
+  // La X borra el clip aquí; no se saca de `clips` porque a los amigos aún hay que mandárselo.
+  const misClips = () => clips.filter((c) => !c.borrado);
   function clipRecogido() {
     const boton = !grupo || !tipoClip() || !enElGrupo().length ? '' : `<button class="clip-mini ${clip ? 'grabando' : ''}" data-accion="clip" aria-label="${clip ? t.clipParar : t.clip}" title="${clip ? t.clipParar : t.clip}">${anilloClip()}</button>`;
-    return (clips.length ? fotoClip(clips.at(-1), `<b>${clips.length}</b>`) : '') + boton;
+    const mios = misClips();
+    return (mios.length ? fotoClip(mios.at(-1), `<b>${mios.length}</b>`) : '') + boton;
   }
   const botonesClip = (c) => `<div class="clip-botones"><button data-accion="clip-guardar" data-id="${c.id}">${t.clipGuardar}</button><button class="tiktok" data-accion="clip-tiktok" data-id="${c.id}">TikTok</button></div>`;
   const nombreClip = (c) => `${t.clipNum(clips.indexOf(c) + 1)} · ${mmss(c.seg)}`;
   const notaClip = () => `<p class="nota">${clipAviso || (!grupo && despidiendo.size ? t.clipEnviando : grupo && esMovil() ? t.clipSales : t.clipNota)}</p>`;
   function listaClips() {
-    if (!clips.length || clipAbierto) return '';
-    return `<div class="clips"><b>${t.clipsHoy}</b><ul>${[...clips].reverse().map((c) => `<li>${fotoClip(c)}<div><span>${nombreClip(c)}</span>${botonesClip(c)}</div></li>`).join('')}</ul>${notaClip()}</div>`;
+    const mios = misClips();
+    if (clipAbierto) return '';
+    if (!mios.length) return clips.length && !grupo && despidiendo.size ? `<div class="clips">${notaClip()}</div>` : '';
+    return `<div class="clips"><b>${t.clipsHoy}</b><ul>${mios.reverse().map((c) => `<li>${fotoClip(c)}<div><span>${nombreClip(c)}</span>${botonesClip(c)}</div></li>`).join('')}</ul>${notaClip()}</div>`;
   }
   function hojaClip() {
     const c = clips.find((x) => x.id === clipAbierto);
     if (!c) return '';
-    return `<div class="clips"><div class="fila"><b>${nombreClip(c)}</b><button class="icono-btn" data-accion="clip-cerrar" aria-label="${t.cerrar1}" title="${t.cerrar1}">${ICONOS.cerrar}</button></div><div class="clip-video"></div>${botonesClip(c)}${notaClip()}</div>`;
+    return `<div class="clips"><div class="fila"><b>${nombreClip(c)}</b><button class="icono-btn" data-accion="clip-cerrar" aria-label="${grupo ? t.clipBorrar : t.cerrar1}" title="${grupo ? t.clipBorrar : t.cerrar1}">${ICONOS.cerrar}</button></div><div class="clip-video"></div>${botonesClip(c)}${notaClip()}</div>`;
   }
   // El vídeo es siempre el mismo elemento: al repintar el panel sigue por donde iba.
   let videoClip = null;
@@ -2479,7 +2485,16 @@ function iniciarSquad() {
     if (!plan.pro) return;
     if (si) votos.add(inv.id);
     else votos.delete(inv.id);
+    if (si) avisoVotos();
     avisarVotos();
+  }
+  // Con el panel recogido los votos no se veían: la pastilla los enseña unos segundos cada vez que alguien lo pide.
+  let votosVistos = null;
+  const conectadosAhora = () => [...invitados.values()].filter((i) => i.estado === 'conectado').length;
+  function avisoVotos() {
+    clearTimeout(votosVistos);
+    votosVistos = setTimeout(() => { votosVistos = null; pintarPanel(); }, 5000);
+    if (plegado && vozAlta) vozAlta.textContent = t.votos(votos.size, conectadosAhora());
   }
   function avisarVotos() {
     const total = [...invitados.values()].filter((i) => i.estado === 'conectado').length;
@@ -2505,6 +2520,7 @@ function iniciarSquad() {
     mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
     micNo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.4 5.2M18.5 11a6.4 6.4 0 0 1-.6 2.7M12 17.5V21M4 4l16 16"/></svg>',
     cerrar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
+    siguiente: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.500v11l8-5.500zM13 6.500v11l8-5.500z"/></svg>',
     espejo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2.5M12 9v2.5M12 15v2.5M12 21v-.5"/><path d="M9 7.5 3.5 17H9zM15 7.5l5.5 9.5H15z"/></svg>',
     volumen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   };
@@ -2703,6 +2719,8 @@ a.boton.oscuro { color: var(--papel); }
   border-radius: 9px; background: var(--coral); color: var(--tinta); font-weight: 800; font-size: 13px;
 }
 .pastilla.con-anuncio { background: var(--amarillo); }
+.pastilla .pide { display: flex; align-items: center; gap: 5px; font-style: normal; font-variant-numeric: tabular-nums; }
+.pastilla .pide svg { width: 19px; height: 19px; fill: currentColor; stroke: none; }
 .pastilla.con-anuncio span { animation: entrar .25s ease-out; }
 .punto { width: 12px; height: 12px; border-radius: 50%; background: #e5342a; border: 2px solid var(--tinta); flex: none; }
 .boton.clip.grabando { background: var(--coral); }
@@ -2952,7 +2970,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     const n = grupo ? 1 + conectados : 0;
     if (plegado) {
       ultimoHtml = '';
-      const recogido = `<div class="recogido"><button class="pastilla ${anuncio ? 'con-anuncio' : ''}" data-accion="desplegar" aria-label="${t.abrir}">${ICONOS.marca}<span>${anuncio ? esc(anuncio) : contando ? mmss(restantes()) : grupo ? `${n}/${1 + maxInvitados()}` : 'Squad'}</span></button>${clipRecogido()}</div>`;
+      const recogido = `<div class="recogido"><button class="pastilla ${anuncio || (votosVistos && votos.size) ? 'con-anuncio' : ''}" data-accion="desplegar" aria-label="${t.abrir}">${ICONOS.marca}<span>${votosVistos && votos.size ? `<i class="pide">${ICONOS.siguiente}${votos.size}/${conectadosAhora()}</i>` : anuncio ? esc(anuncio) : contando ? mmss(restantes()) : grupo ? `${n}/${1 + maxInvitados()}` : 'Squad'}</span></button>${clipRecogido()}</div>`;
       // Si solo han cambiado el reloj o el anillo (que van por su cuenta), no se toca: cambiar el botón justo al pulsarlo pierde el toque.
       const igual = recogido.replace(/\d+:\d\d</, '<').replace(/dashoffset:[\d.]+/, '');
       if (igual !== ultimoRecogido || !raiz.querySelector('.recogido')) { ultimoRecogido = igual; raiz.innerHTML = recogido; }
@@ -3234,7 +3252,11 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     else if (accion === 'clip-guardar' || accion === 'clip-tiktok') {
       const c = clips.find((x) => x.id === b.dataset.id);
       if (c) (accion === 'clip-guardar' ? guardarClip : subirClip)(c);
-    } else if (accion === 'clip-cerrar') { clipAbierto = null; clipAviso = ''; pintarPanel(); }
+    } else if (accion === 'clip-cerrar') {
+      // Con el grupo terminado, la X solo vuelve a la lista: allí están los clips para guardarlos.
+      const c = clips.find((x) => x.id === clipAbierto);
+      if (grupo && c) c.borrado = true;
+      clipAbierto = null; clipAviso = ''; pintarPanel(); }
     else if (accion === 'consejo-hecho') { try { localStorage.setItem('squadmeet:consejo-escritorio', '9'); } catch {} pintarPanel(); }
     else if (accion === 'espejo') {
       espejoYo = !espejoYo;
