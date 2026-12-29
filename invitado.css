@@ -78,6 +78,44 @@ a.boton { text-decoration: none; color: var(--tinta); background: var(--blanco);
 #form-chat .boton { height: 48px; padding: 0 16px; box-shadow: 3px 3px 0 var(--tinta); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+/* Clips: el botón, quién está grabando y el vídeo listo. */
+#b-clip { width: 68px; height: 68px; margin: -5px 0; padding: 0; border: 0; background: none; }
+#b-clip svg { width: 100%; height: 100%; }
+#b-clip circle { fill: none; stroke-width: 5; }
+/* Sin animaciones mientras se graba: repintar 60 veces por segundo se comía el procesador que necesita la llamada. */
+#b-clip .aro { stroke: #fff; }
+#b-clip .rojo, #b-clip rect { fill: #ff3b30; stroke: none; }
+#b-clip rect, #b-clip .lleno, #b-clip.grabando .rojo { display: none; }
+#b-clip.grabando .aro { stroke: rgba(255, 255, 255, .28); }
+#b-clip.grabando rect, #b-clip.grabando .lleno { display: block; }
+#b-clip .lleno { stroke: #ff3b30; stroke-dasharray: 163; transform: rotate(-90deg); transform-origin: 30px 30px; }
+/* Con los seis botones, en un móvil estrecho no cabrían a su tamaño. */
+@media (max-width: 460px) { .controles { gap: 9px; } .controles .control:not(#b-clip) { width: 50px; height: 50px; } #b-clip { width: 60px; height: 60px; } }
+@media (max-width: 359px) { .controles { gap: 6px; } .controles .control:not(#b-clip) { width: 44px; height: 44px; } #b-clip { width: 52px; height: 52px; margin: -4px 0; } }
+.grabando-ahora i { border-radius: 50%; background: #ff3b30; display: block; }
+.grabando-ahora { position: absolute; left: 14px; top: max(14px, env(safe-area-inset-top)); z-index: 3; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 6px 9px; border-radius: 99px; background: rgba(20, 18, 16, .82); color: #fff; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grabando-ahora i { width: 11px; height: 11px; }
+.con-clip .aviso { top: calc(max(14px, env(safe-area-inset-top)) + 42px); }
+.foto-clip { appearance: none; position: relative; cursor: pointer; flex: none; padding: 0; width: 48px; height: 66px; border: 3px solid var(--tinta); border-radius: 11px; background: var(--tinta) center / cover; }
+#b-mini { position: absolute; left: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); border-color: #fff; }
+#b-mini b { position: absolute; right: -10px; top: -10px; min-width: 22px; height: 22px; padding: 0 5px; border: 2px solid var(--tinta); border-radius: 99px; background: var(--amarillo); color: var(--tinta); font: 800 12px/18px var(--texto); text-align: center; }
+.clip { position: absolute; left: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 3; width: min(320px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 12px; border-radius: 16px; background: var(--papel); color: var(--tinta); border: var(--borde); box-shadow: 4px 4px 0 var(--tinta); }
+.clip header { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px -6px 0; font-variant-numeric: tabular-nums; }
+.clip img { display: block; height: min(300px, 38vh); margin: 0 auto; border-radius: 10px; }
+.clip video, .fin-clips video { display: block; width: 100%; height: min(300px, 38vh); border-radius: 10px; background: #000; }
+.clip .nota, .fin-clips .nota { font-size: 13px; line-height: 1.35; text-align: left; margin: 0; }
+.clip-botones { display: flex; gap: 8px; margin-top: 6px; }
+.clip-botones button { appearance: none; flex: 1; min-height: 44px; border: 2.5px solid var(--tinta); border-radius: 11px; background: var(--blanco); color: var(--tinta); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.clip-botones .tiktok { background: var(--amarillo); }
+.clip-botones button:disabled { opacity: .55; cursor: default; }
+.clip-dice { margin: 6px 0 0 !important; font-size: 13px; font-weight: 700; text-align: left; }
+.clip-dice:empty { display: none; }
+.fin-clips { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.fin-clips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.fin-clips li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 10px; border: 2.5px solid var(--tinta); border-radius: 13px; background: var(--blanco); }
+.fin-clips li > div { flex: 1; min-width: 0; }
+.fin-clips li span { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 /* Pantalla final: invitar a crear su propio grupo. */
 #fin { overflow-y: auto; justify-content: flex-start; gap: 18px; }
 #fin .marca { position: static; flex: none; margin-top: auto; }

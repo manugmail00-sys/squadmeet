@@ -33,6 +33,12 @@ const T = {
     agotado: 'Se ha acabado el tiempo gratis de tu amigo',
     pausa: 'A tu amigo se le ha acabado el tiempo gratis. Espera aquí: si gana 30 minutos más o se hace Pro, vuelves al grupo automáticamente.', pausaPro: 'A tu amigo se le ha acabado el tiempo gratis de hoy. Espera aquí: si se hace Pro, vuelves al grupo automáticamente.', pausaLarga: 'Si consigue más tiempo, este mismo enlace vuelve a funcionar. También puedes crear tú el grupo.',
     ultimoMinuto: 'A tu amigo le queda 1 minuto gratis hoy.',
+    sinImagen: 'Con la cámara apagada no sales en la imagen. Se te sigue oyendo.',
+    clip: 'Grabar un clip de 30 s', clipParar: 'Parar el clip', clipGraba: (n) => (n ? `${n} está grabando un clip` : 'Grabando un clip'),
+    clipGuardado: 'Clip guardado', clipMal: 'No se ha podido grabar el clip.', clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar',
+    clipNota: 'Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.', clipNoLlego: 'El vídeo no ha llegado.',
+    clipLuego: 'El vídeo te llega al terminar la llamada, para que no vaya a tirones.',
+    clipSales: 'Si abres TikTok ahora, tu cámara se para. El clip te espera aquí al terminar.', clipArrastra: 'Vídeo descargado. Arrástralo a la página de TikTok que se ha abierto.',
     chat: 'Chat del grupo', escribir: 'Escribe al grupo…', enviar: 'Enviar', cerrar: 'Cerrar', tu: 'Tú', votar: 'Pedir siguiente',
     sinGiro: 'No se ha podido cambiar de cámara.',
     fuera: 'Has salido del grupo', finVuelve: '¿Vuelves a entrar?', finVuelveTexto: 'El enlace funciona mientras tu amigo tenga el grupo abierto.',
@@ -69,6 +75,12 @@ const T = {
     agotado: 'Your friend’s free time is up',
     pausa: 'Your friend’s free time is up. Stay here: if they get 30 more minutes or go Pro, you’ll be back in the group automatically.', pausaPro: 'Your friend’s free time for today is up. Stay here: if they go Pro, you’ll be back in the group automatically.', pausaLarga: 'If they get more time, this same link will work again. You can also create the group yourself.',
     ultimoMinuto: 'Your friend has 1 free minute left today.',
+    sinImagen: 'With your camera off you’re not in the picture. They can still hear you.',
+    clip: 'Record a 30 s clip', clipParar: 'Stop the clip', clipGraba: (n) => (n ? `${n} is recording a clip` : 'Recording a clip'),
+    clipGuardado: 'Clip saved', clipMal: 'The clip couldn’t be recorded.', clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save',
+    clipNota: 'Save them before you close this page. If you post them, ask the stranger and your friends first.', clipNoLlego: 'The video didn’t arrive.',
+    clipLuego: 'You get the video when the call ends, so the call stays smooth.',
+    clipSales: 'If you open TikTok now, your camera stops. The clip will be here when you finish.', clipArrastra: 'Video downloaded. Drag it onto the TikTok page that just opened.',
     chat: 'Group chat', escribir: 'Write to the group…', enviar: 'Send', cerrar: 'Close', tu: 'You', votar: 'Ask to skip',
     sinGiro: "Couldn't switch camera.",
     fuera: 'You left the group', finVuelve: 'Want to go back in?', finVuelveTexto: 'The link works for as long as your friend keeps the group open.',
@@ -166,7 +178,8 @@ function fin(caso) {
   $('fin-titulo').textContent = titulo;
   $('fin-texto').textContent = texto;
   $('fin-nombre').textContent = nombre || T.finTu;
-  $('fin-grupo').hidden = !crea;
+  // Con clips, el dibujo sobra: empujaba el botón fuera de la pantalla del móvil.
+  $('fin-grupo').hidden = !crea || clips.length > 0;
   $('fin-enlace').hidden = !crea && !vuelve;
   $('fin-enlace').className = crea ? 'boton primario' : 'boton';
   $('fin-cuenta').hidden = !crea || conCuenta();
@@ -243,6 +256,10 @@ async function conectar() {
   const enlace = new Enlace(RTCPeerConnection, (c) => cartero.enviar('CANDIDATE', anfitrion, paquete.candidato(c, cid), via), ice);
   const pc = enlace.pc;
   const control = pc.createDataChannel('control', { negotiated: true, id: 0 });
+  // Los clips van por su propio canal: así un vídeo de varios MB no retrasa el chat ni los avisos.
+  const canalClip = pc.createDataChannel('clip', { negotiated: true, id: 1 });
+  canalClip.binaryType = 'arraybuffer';
+  canalClip.onmessage = (e) => recibirTrozo(yo, e.data);
   const yo = { cid, via, enlace, pc, control, conectado: false, remoto: new MediaStream(), turn: hayTurn(ice) };
   intento = yo;
   for (const t of local.getTracks()) pc.addTrack(t, local);
@@ -277,10 +294,13 @@ async function conectar() {
     enviar({ tipo: 'camara', activa: camActiva });
     enviar({ tipo: 'orientacion', valor: orientacion() });
     enviar({ tipo: 'espejo', activo: espejo });
+    enviar({ tipo: 'clip', que: 'puedo', faltan: resto ? [] : clips.filter((c) => !c.archivo).map((c) => c.id) });
   };
   control.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
+    if (m.tipo === 'clip') return mensajeClip(yo, m);
+    if (intento !== yo) return;
     if (m.tipo === 'expulsado') fin('sacado');
     else if (m.tipo === 'cerrado') fin('cerrado');
     else if (m.tipo === 'calidad') cambiarCalidad(m.nivel);
@@ -344,11 +364,18 @@ function volverAProbar(ms, texto) {
 
 function cerrarIntento() {
   if (!intento) return;
+  const yo = intento;
+  sinClips();
   clearTimeout(intento.plazo);
   clearTimeout(intento.corte);
   intento.control.onclose = null;
-  intento.enlace.cerrar();
   intento = null;
+  // Si al terminar queda algún clip por llegar, la conexión aguanta (ya sin cámara ni voz) hasta que llegue.
+  if ((terminado || pausaHasta) && !resto && faltanClips() && yo.control.readyState === 'open') {
+    resto = yo;
+    yo.control.onclose = () => { if (resto === yo) soltarResto(); };
+    yo.tope = setTimeout(soltarResto, 180000);
+  } else yo.enlace.cerrar();
 }
 
 async function mantenerPantalla() {
@@ -406,6 +433,7 @@ $('b-cam').onclick = () => {
   $('b-cam').setAttribute('aria-pressed', String(!camActiva));
   $('b-cam').setAttribute('aria-label', camActiva ? T.apagarCam : T.encenderCam);
   enviar({ tipo: 'camara', activa: camActiva });
+  if (!camActiva) avisar(T.sinImagen);
 };
 
 $('b-girar').onclick = async () => {
@@ -486,11 +514,11 @@ function pintarVotos(n, total, mio) {
   g.hidden = !n;
   g.textContent = `${n}/${total}`;
 }
-function avisar(texto) {
+function avisar(texto, ms = 6000) {
   $('aviso').textContent = texto;
   $('aviso').hidden = false;
   clearTimeout(avisar.t);
-  avisar.t = setTimeout(() => { $('aviso').hidden = true; }, 6000);
+  avisar.t = setTimeout(() => { $('aviso').hidden = true; }, ms);
 }
 $('b-chat').onclick = () => {
   $('chat').hidden = !$('chat').hidden;
@@ -507,6 +535,168 @@ $('form-chat').onsubmit = (e) => {
   if (texto) enviar({ tipo: 'chat', texto });
 };
 $('b-votar').onclick = () => enviar({ tipo: 'voto', si: !miVoto });
+
+// Clips: los graba el navegador del anfitrión y llegan aquí solos, al terminar. Durante la llamada solo se ve una
+// miniatura; al terminar el grupo salen todos, con «Guardar» y «TikTok».
+let grabandoClip = null, clipViene = 0, clipAbierto = null, resto = null;
+const clips = [];
+const faltanClips = () => Date.now() < clipViene || clips.some((c) => !c.archivo && !c.mal);
+const tiempoClip = (s) => `0:${String(s).padStart(2, '0')}`;
+function pintarGrabando() {
+  $('b-clip').classList.toggle('grabando', !!grabandoClip);
+  $('b-clip').setAttribute('aria-label', grabandoClip ? T.clipParar : T.clip);
+  $('b-clip').title = grabandoClip ? T.clipParar : T.clip;
+  $('grabando').hidden = !grabandoClip;
+  $('llamada').classList.toggle('con-clip', !!grabandoClip);
+  if (!grabandoClip) return;
+  const queda = grabandoClip.hasta - Date.now();
+  $('b-clip').querySelector('.lleno').style.strokeDashoffset = 163 * Math.min(1, Math.max(0, queda / 30000));
+  $('grabando-texto').textContent = `${T.clipGraba(grabandoClip.de)} · ${Math.max(0, Math.ceil(queda / 1000))}`;
+}
+setInterval(() => { if (grabandoClip) { if (Date.now() > grabandoClip.hasta + 4000) grabandoClip = null; pintarGrabando(); } }, 500);
+function sinClips() {
+  if (grabandoClip) clipViene = Date.now() + 5000;
+  grabandoClip = null;
+  pintarGrabando();
+  $('b-clip').hidden = true;
+  verClip(null);
+}
+// Los dos botones de cada clip, en su fila del final y en la hoja de la llamada. Hasta que llega el vídeo, cuánto lleva.
+function botonesClip(c) {
+  const caja = document.createElement('div'), nota = document.createElement('p');
+  caja.className = 'clip-botones';
+  nota.className = 'clip-dice';
+  const [guardar, tiktok] = [[T.clipGuardar, () => guardarClip(c)], ['TikTok', () => subirClip(c, nota)]].map(([texto, alTocar]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    b.onclick = alTocar;
+    caja.append(b);
+    return b;
+  });
+  tiktok.className = 'tiktok';
+  c.alCambiar.push(() => {
+    guardar.disabled = tiktok.disabled = !c.archivo;
+    guardar.textContent = c.archivo || c.mal ? T.clipGuardar : `${c.lleva} %`;
+    nota.textContent = c.mal ? T.clipNoLlego : '';
+  });
+  return [caja, nota];
+}
+const avisarCambio = (c) => { for (const f of c.alCambiar) f(); };
+function nuevoClip(m) {
+  if (typeof m.id !== 'string' || clips.some((c) => c.id === m.id) || !/^data:image\/jpeg;base64,[\w+/=]+$/.test(m.mini || '')) return;
+  const c = { id: m.id, mini: m.mini, seg: Math.max(1, Math.min(60, Math.round(Number(m.seg)) || 30)), lleva: 0, archivo: null, alCambiar: [] };
+  clips.push(c);
+  c.nombre = `${T.clipNum(clips.length)} · ${tiempoClip(c.seg)}`;
+  const fila = document.createElement('li'), foto = document.createElement('button'), datos = document.createElement('div'), nombre = document.createElement('span');
+  foto.type = 'button';
+  foto.className = 'foto-clip';
+  foto.style.backgroundImage = `url(${c.mini})`;
+  foto.setAttribute('aria-label', T.clipVer);
+  foto.onclick = () => verEnFila(c, fila);
+  nombre.textContent = c.nombre;
+  datos.append(nombre, ...botonesClip(c));
+  fila.append(foto, datos);
+  $('fin-lista').prepend(fila);
+  $('fin-clips').hidden = false;
+  $('fin-grupo').hidden = true;
+  $('b-mini').style.backgroundImage = `url(${c.mini})`;
+  $('b-mini-n').textContent = clips.length;
+  $('b-mini').hidden = false;
+  avisarCambio(c);
+  avisar(T.clipGuardado, 2500);
+}
+function videoDe(c) {
+  const v = document.createElement('video');
+  Object.assign(v, { poster: c.mini, controls: true, muted: true, loop: true, playsInline: true });
+  const poner = () => { if (c.archivo && !v.src) { v.src = c.url = c.url || URL.createObjectURL(c.archivo); v.play().catch(() => {}); } };
+  c.alCambiar.push(poner);
+  poner();
+  return v;
+}
+function verEnFila(c, fila) {
+  const ya = fila.querySelector('video');
+  if (ya) ya.remove(); else fila.append(videoDe(c));
+}
+// En la llamada, solo si se toca la miniatura.
+function verClip(c) {
+  clipAbierto = c;
+  $('clip').hidden = !c;
+  $('clip-dentro').textContent = '';
+  if (!c) return;
+  $('clip-nombre').textContent = c.nombre;
+  // El vídeo no viaja durante la llamada (la frenaba): hasta el final, la foto.
+  $('clip-nota').textContent = !c.archivo ? T.clipLuego : enMovil ? T.clipSales : T.clipNota;
+  if (!c.archivo) { const foto = new Image(); foto.src = c.mini; foto.alt = ''; $('clip-dentro').append(foto); return; }
+  $('clip-dentro').append(videoDe(c), ...botonesClip(c));
+  avisarCambio(c);
+}
+$('b-clip').onclick = () => enviar({ tipo: 'clip', que: grabandoClip ? 'parar' : 'grabar' });
+$('b-mini').onclick = () => verClip(clipAbierto ? null : clips[clips.length - 1]);
+$('clip-cerrar').onclick = () => verClip(null);
+function mensajeClip(yo, m) {
+  if (m.que === 'listo') { clipViene = 0; nuevoClip(m); }
+  else if (m.que === 'mal') { clipViene = 0; grabandoClip = null; pintarGrabando(); avisar(T.clipMal); revisarResto(); }
+  else if (intento !== yo) return;
+  else if (m.que === 'puedes') $('b-clip').hidden = false;
+  else if (m.que === 'grabando') {
+    grabandoClip = { de: typeof m.de === 'string' ? m.de.slice(0, 40) : '', hasta: Date.now() + Math.min(60, Number(m.seg) || 30) * 1000 };
+    verClip(null);
+    pintarGrabando();
+  } else if (m.que === 'fin') { clipViene = Date.now() + 5000; grabandoClip = null; pintarGrabando(); }
+}
+// Delante de cada vídeo, un texto que dice cuál es y cuánto pesa.
+function recibirTrozo(yo, d) {
+  if (typeof d === 'string') {
+    let m = {};
+    try { m = JSON.parse(d) || {}; } catch {}
+    const c = clips.find((x) => x.id === m.id), bytes = Number(m.bytes) || 0;
+    yo.llega = c && !c.archivo && bytes > 0 && bytes < 60e6 ? { c, bytes, mime: m.mime === 'video/mp4' ? 'video/mp4' : 'video/webm', hay: 0, trozos: [] } : null;
+    return;
+  }
+  const l = yo.llega;
+  if (!l || !(d instanceof ArrayBuffer)) return;
+  l.trozos.push(d);
+  l.hay += d.byteLength;
+  const lleva = Math.min(99, Math.floor((l.hay / l.bytes) * 100));
+  if (l.hay >= l.bytes) {
+    yo.llega = null;
+    l.c.archivo = new File(l.trozos, `squadmeet-${l.c.id}.${l.mime === 'video/mp4' ? 'mp4' : 'webm'}`, { type: l.mime });
+    l.c.mal = false;
+  } else if (lleva === l.c.lleva) return;
+  l.c.lleva = lleva;
+  avisarCambio(l.c);
+  revisarResto();
+}
+const revisarResto = () => { if (resto && !faltanClips()) soltarResto(); };
+function soltarResto() {
+  if (!resto) return;
+  const yo = resto;
+  resto = null;
+  clearTimeout(yo.tope);
+  yo.enlace.cerrar();
+  if (terminado) for (const c of clips) if (!c.archivo) { c.mal = true; avisarCambio(c); }
+}
+const seComparte = (f) => { try { return enMovil && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch { return false; } };
+const compartirClip = (c) => navigator.share({ files: [c.archivo] }).catch(() => {});
+function bajarClip(c) {
+  const a = document.createElement('a');
+  a.href = c.url = c.url || URL.createObjectURL(c.archivo);
+  a.download = c.archivo.name;
+  a.click();
+}
+// En iPhone, el vídeo solo llega a Fotos desde el menú de compartir («Guardar vídeo»).
+function guardarClip(c) {
+  if (seComparte(c.archivo) && /Apple/.test(navigator.vendor)) compartirClip(c); else bajarClip(c);
+}
+// En el móvil, el menú de compartir con el vídeo puesto. En el PC, TikTok no deja mandárselo desde otra web: se descarga y
+// se abre su página de subida.
+function subirClip(c, nota) {
+  if (seComparte(c.archivo)) return compartirClip(c);
+  bajarClip(c);
+  window.open('https://www.tiktok.com/tiktokstudio/upload', '_blank', 'noopener');
+  nota.textContent = T.clipArrastra;
+}
 
 let temporizadorGiro;
 addEventListener('resize', () => {

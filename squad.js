@@ -329,6 +329,12 @@ function iniciarSquad() {
       mensajeCopiado: 'Mensaje copiado. Pégalo donde quieras.', pegaInstagram: 'Mensaje copiado. Pégalo en un chat de Instagram.', pegaMessenger: 'Mensaje copiado. Pégalo en un chat de Messenger.', copiar1: 'Copiar', otra1: 'Otra app',
       mensajeInvitar: 'Prueba SquadMeet: sales en Ome.tv con tus amigos, todos en la misma imagen.',
       ultimoMinuto: 'Queda 1 minuto gratis hoy.',
+      clip: 'Grabar un clip de 30 s', clipParar: 'Parar', clipGraba: (n) => `${n} está grabando un clip`, clipGuardado: 'Clip guardado', clipMal: 'No se ha podido grabar el clip.',
+      clipEnviando: 'Enviando los clips a tus amigos. No cierres esta página todavía.',
+      clipsHoy: 'Vuestros clips de hoy', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver el clip', clipGuardar: 'Guardar', cerrar1: 'Cerrar',
+      clipNota: 'Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.',
+      clipSales: 'Si abres TikTok ahora, tu cámara se para. El clip te espera aquí al terminar.', clipArrastra: 'Vídeo descargado. Arrástralo a la página de TikTok que se ha abierto.',
+      escritorioTitulo: 'Que Ome.tv se abra siempre así', hecho1: 'Ya lo he hecho',
       acabaConversacion: 'Se acabó el tiempo gratis de hoy. Terminad esta conversación: al pasar al siguiente, el grupo se pausa.',
       agotadoTitulo: 'Se ha acabado tu tiempo gratis de hoy',
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
@@ -436,6 +442,12 @@ function iniciarSquad() {
       mensajeCopiado: 'Message copied. Paste it anywhere.', pegaInstagram: 'Message copied. Paste it in an Instagram chat.', pegaMessenger: 'Message copied. Paste it in a Messenger chat.', copiar1: 'Copy', otra1: 'Other app',
       mensajeInvitar: 'Try SquadMeet: go on Ome.tv with your friends, all in the same picture.',
       ultimoMinuto: '1 free minute left today.',
+      clip: 'Record a 30 s clip', clipParar: 'Stop', clipGraba: (n) => `${n} is recording a clip`, clipGuardado: 'Clip saved', clipMal: 'The clip couldn’t be recorded.',
+      clipEnviando: 'Sending the clips to your friends. Don’t close this page yet.',
+      clipsHoy: 'Your clips today', clipNum: (n) => `Clip ${n}`, clipVer: 'Watch the clip', clipGuardar: 'Save', cerrar1: 'Close',
+      clipNota: 'Save them before you close this page. If you post them, ask the stranger and your friends first.',
+      clipSales: 'If you open TikTok now, your camera stops. The clip will be here when you finish.', clipArrastra: 'Video downloaded. Drag it onto the TikTok page that just opened.',
+      escritorioTitulo: 'Make Ome.tv always open like this', hecho1: 'I’ve done it',
       acabaConversacion: 'Your free time for today is up. Finish this conversation: when you skip to the next one, the group pauses.',
       agotadoTitulo: 'Your free time for today is up',
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
@@ -795,7 +807,12 @@ function iniciarSquad() {
     }
     if (W >= H) {
       if (n === 2) return [[0, 0, w2, H], [w2, 0, W - w2, H]];
-      if (n === 3) return [[0, 0, w2, H], [w2, 0, W - w2, h2], [w2, h2, W - w2, H - h2]];
+      // Tres: dos arriba y una más ancha abajo, en el centro. Ninguna celda es estrecha y alta, que recortaba
+      // tanto la cámara que parecía estirada.
+      if (n === 3) {
+        const h1 = Math.round(H * 0.46), b = Math.round(W * 0.35) * 2;
+        return [[0, 0, w2, h1], [w2, 0, W - w2, h1], [Math.round((W - b) / 2), h1, b, H - h1]];
+      }
     } else {
       if (n === 2) return [[0, 0, W, h2], [0, h2, W, H - h2]];
       if (n === 3) return [[0, 0, W, h2], [0, h2, w2, H - h2], [w2, h2, W - w2, H - h2]];
@@ -840,6 +857,28 @@ function iniciarSquad() {
     g.fill();
   }
 
+  // Quién sale en la imagen: tú y los amigos con la cámara encendida. Quien la apaga deja su sitio a los demás (se
+  // le sigue oyendo) y vuelve al encenderla. Si no queda nadie, tu silueta.
+  function carasVisibles() {
+    const caras = [{ v: salida.videoYo, apagada: !vivo(real.video) || !real.video.enabled, espejo: espejoYo, quien: null }];
+    for (const inv of invitados.values()) {
+      if (inv.video && inv.estado !== 'conectando') caras.push({ v: inv.video, apagada: !inv.camara, espejo: inv.espejo, quien: inv });
+    }
+    const vistas = caras.filter((c) => !c.apagada);
+    return vistas.length ? vistas : caras.slice(0, 1);
+  }
+  function pintarCaras(g, caras, x0, y0, W, H) {
+    const celdas = distribuir(caras.length, W, H);
+    const borde = caras.length > 1 ? 1 : 0;
+    g.fillStyle = '#000';
+    g.fillRect(x0, y0, W, H);
+    caras.forEach((c, i) => {
+      const [x, y, w, h] = celdas[i];
+      const dentro = [x0 + x + borde, y0 + y + borde, w - 2 * borde, h - 2 * borde];
+      if (c.apagada || !cubrir(g, c.v, ...dentro, c.espejo)) silueta(g, ...dentro);
+    });
+  }
+
   function pintarSalida() {
     const { lienzo, g, videoYo } = salida;
     // El lienzo sigue a tu cámara: si giras el móvil o cambia su resolución, cambia con ella.
@@ -853,20 +892,9 @@ function iniciarSquad() {
       }
     }
     const W = lienzo.width, H = lienzo.height;
-    const caras = [{ v: videoYo, apagada: !vivo(real.video) || !real.video.enabled, espejo: espejoYo, quien: null }];
-    for (const inv of invitados.values()) {
-      if (inv.video && inv.estado !== 'conectando') caras.push({ v: inv.video, apagada: !inv.camara, espejo: inv.espejo, quien: inv });
-    }
+    const caras = carasVisibles();
     salida.orden = caras.map((c) => c.quien);
-    const celdas = distribuir(caras.length, W, H);
-    const borde = caras.length > 1 ? 1 : 0;
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, W, H);
-    caras.forEach((c, i) => {
-      const [x, y, w, h] = celdas[i];
-      const dentro = [x + borde, y + borde, w - 2 * borde, h - 2 * borde];
-      if (c.apagada || !cubrir(g, c.v, ...dentro, c.espejo)) silueta(g, ...dentro);
-    });
+    pintarCaras(g, caras, 0, 0, W, H);
   }
 
   // Lo que ven los amigos: el desconocido en grande y, al lado, el grupo tal cual lo ve el desconocido.
@@ -1081,7 +1109,9 @@ function iniciarSquad() {
     if (hay !== fundido.hay) fundido = { hay, desde: t0 };
     pintarSalida();
     for (const visor of visores.values()) pintarVisor(visor, t0);
-    msDibujo = msDibujo * 0.9 + (performance.now() - t0) * 0.1;
+    const t1 = performance.now();
+    if (clip) turnoClip(t0, t1 - t0);
+    msDibujo = msDibujo * 0.9 + (t1 - t0) * 0.1;
   }
 
   // Un Worker marca el ritmo: los temporizadores de la página se frenan si la pestaña queda detrás.
@@ -1182,6 +1212,339 @@ function iniciarSquad() {
   // En el iPhone el volumen de un <audio> no se puede cambiar (siempre está al máximo): ahí el control
   // de volumen no haría nada, así que no se enseña.
   const volumenFunciona = (() => { try { const a = document.createElement('audio'); a.volume = 0.5; return a.volume === 0.5; } catch { return false; } })();
+
+  // ── Clips ─────────────────────────────────────────────────────────────────────────────────────
+  // Hasta 30 segundos en vertical: el desconocido arriba, el grupo abajo y, sobre la línea que los separa, una
+  // pegatina con squadmeet.app (el centro es lo que TikTok deja libre de botones y texto). Lo empieza o lo para cualquiera del grupo, y a todos les sale quién está grabando. Se graba en
+  // este navegador (no se sube a ningún sitio) y pasa a cada amigo por la conexión del grupo. Mientras se habla solo
+  // queda una miniatura; los clips esperan al terminar el grupo, con «Guardar» y «TikTok».
+  // Ome.tv no recibe nada de esto: ni la pegatina ni los botones van en la imagen que ve el desconocido.
+  const CLIP_SEGUNDOS = 30;
+  let clip = null, clips = [], clipAbierto = null, clipAviso = '', cerrandoClip = null;
+  const tipoClip = () => (typeof MediaRecorder === 'undefined' ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x)) || '');
+  // ¿Comprime el vídeo la gráfica? Si le toca al procesador, el clip va más pequeño: a 720×1280 acumulaba retraso (13 s de
+  // más al cerrarlo) y se lo quitaba a la llamada. Se pregunta al entrar el primer amigo; mientras no se sepa, pequeño.
+  let graficaClip = null;
+  function mirarGrafica() {
+    if (graficaClip !== null) return;
+    graficaClip = false;
+    try { VideoEncoder.isConfigSupported({ codec: 'avc1.42E01F', width: 720, height: 1280, bitrate: 2500000, framerate: 24, hardwareAcceleration: 'prefer-hardware' }).then((r) => { graficaClip = !!r.supported; }, () => {}); } catch {}
+  }
+  const enElGrupo = () => [...invitados.values()].filter((i) => i.estado === 'conectado');
+  const quedaClip = () => Math.max(0, Math.ceil(CLIP_SEGUNDOS - (Date.now() - clip.desde) / 1000));
+  function avisarClip(que, mas) {
+    for (const inv of invitados.values()) if (inv.clips) enviarA(inv, { tipo: 'clip', que, ...(mas ? mas(inv) : {}) });
+  }
+  // La llamada manda: lo que cuesta el clip no cuenta para bajarle la calidad y, si entre los dos no caben en el tiempo de
+  // un fotograma, el que se salta uno de cada dos es el clip. Grabar gasta casi un núcleo entero: con 4 o menos, siempre a la mitad.
+  const pocosNucleos = (navigator.hardwareConcurrency || 8) <= 4;
+  let clipAMedias = pocosNucleos;
+  // Lo que se envía a los amigos, cada 1,5 s. Si grabando baja un 7 % o más dos veces seguidas respecto a lo normal, el clip pasa a la
+  // mitad de fotogramas, y así se queda para los siguientes. Adivinarlo por el tipo de ordenador no bastaba: depende de lo que tenga abierto.
+  let envioNormal = 0, envioBajo = 0, vigia = null, clipFin = 0;
+  function vigilarEnvio() {
+    if (vigia) return;
+    vigia = setInterval(async () => {
+      if (!grupo) { clearInterval(vigia); vigia = null; envioNormal = envioBajo = 0; return; }
+      const este = clip, fps = [];
+      await Promise.all(enElGrupo().map(async (inv) => {
+        const sender = inv.enlace.pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+        if (!sender) return;
+        let hay = null;
+        try { (await sender.getStats()).forEach((s) => { if (s.type === 'outbound-rtp') hay = s.framesSent; }); } catch {}
+        const antes = inv.envio, t = performance.now();
+        inv.envio = typeof hay === 'number' ? { hay, t } : null;
+        if (antes && inv.envio && hay >= antes.hay) fps.push((hay - antes.hay) * 1000 / (t - antes.t));
+      }));
+      if (!fps.length || este !== clip) return;
+      const media = fps.reduce((a, b) => a + b, 0) / fps.length;
+      if (!clip) {
+        // Lo que se envía justo al acabar un clip todavía no es lo normal.
+        if (!cerrandoClip && Date.now() - clipFin > 4000) envioNormal = envioNormal ? envioNormal * 0.7 + media * 0.3 : media;
+      } else if (!clipAMedias && envioNormal && Date.now() - clip.desde > 1500) {
+        envioBajo = media < envioNormal * 0.93 ? envioBajo + 1 : 0;
+        if (envioBajo >= 2) clipAMedias = true;
+      }
+    }, 1500);
+  }
+  function turnoClip(ahora, llamada) {
+    const cabe = !clipAMedias && llamada + (clip.coste || 0) < (1000 / fpsTecho()) * 0.6;
+    if (!cabe && !clip.saltado) { clip.saltado = true; return; }
+    clip.saltado = false;
+    const t0 = performance.now();
+    pintarClip(ahora);
+    clip.coste = (clip.coste || 0) * 0.8 + (performance.now() - t0) * 0.2;
+  }
+  function pintarClip(ahora) {
+    const { lienzo, g } = clip, W = lienzo.width, H = lienzo.height;
+    const medio = Math.round(H / 2), v = medios.desconocido;
+    if (!fundido.hay || !cubrir(g, v, 0, 0, W, medio)) pintarEspera(g, { t, calma: true }, 0, 0, W, medio, ahora, 1);
+    // El grupo se copia de la imagen que ya está hecha para el desconocido, persona a persona: volver a dibujar las
+    // cámaras costaba tanto que la llamada perdía fotogramas al grabar.
+    const L = salida.lienzo, n = salida.orden.length, de = distribuir(n, L.width, L.height), a = distribuir(n, W, H - medio);
+    g.fillStyle = '#000';
+    g.fillRect(0, medio, W, H - medio);
+    a.forEach(([x, y, w, h], i) => {
+      const [sx, sy, sw, sh] = de[i], k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k;
+      g.drawImage(L, sx + (sw - cw) / 2, sy + Math.min(sh - ch, Math.max(0, sh * ALTURA_CARA - ch / 2)), cw, ch, x, medio + y, w, h);
+    });
+    clip.pegatina = clip.pegatina || pegatina(H);
+    g.drawImage(clip.pegatina, Math.round((W - clip.pegatina.width) / 2), medio - Math.round(clip.pegatina.height / 2));
+  }
+  // La marca se dibuja una vez y luego solo se copia: el texto es lo más caro de pintar.
+  function pegatina(H) {
+    const c = document.createElement('canvas'), alto = Math.round(H * 0.07), borde = Math.round(H * 0.005), sombra = borde;
+    const fuente = `800 ${Math.round(alto * 0.41)}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`, lado = Math.round(alto * 0.6);
+    let g = c.getContext('2d');
+    g.font = fuente;
+    const ancho = Math.round(alto * 0.26 + lado + alto * 0.18 + g.measureText('squadmeet.app').width + alto * 0.42);
+    c.width = ancho + sombra;
+    c.height = alto + sombra;
+    g = c.getContext('2d');
+    const caja = (x, y, w, h, r, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+      g.fill();
+    };
+    caja(sombra, sombra, ancho, alto, alto / 2, '#141210');
+    caja(0, 0, ancho, alto, alto / 2, '#141210');
+    caja(borde, borde, ancho - 2 * borde, alto - 2 * borde, alto / 2 - borde, '#fff6e5');
+    const x = Math.round(alto * 0.26), y = Math.round((alto - lado) / 2), p = lado / 32;
+    caja(x, y, lado, lado, 9 * p, '#141210');
+    ['#ffd43b', '#ff6b57', '#5b8cff', '#2fd38a'].forEach((color, i) => caja(x + (i % 2 ? 17 : 6.5) * p, y + (i > 1 ? 17 : 6.5) * p, 8.5 * p, 8.5 * p, 2.4 * p, color));
+    g.font = fuente;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#141210';
+    g.fillText('squadmeet.app', x + lado + Math.round(alto * 0.18), alto / 2 + 1);
+    return c;
+  }
+  // inv: el amigo que lo ha pedido (null si has sido tú).
+  function empezarClip(inv) {
+    const mime = tipoClip();
+    if (clip || !grupo || !salida || !mezcla || !mime || !enElGrupo().length) return;
+    const lienzo = document.createElement('canvas');
+    // Con el ordenador justo, más pequeño: codificarlo cuesta la mitad y sigue igual de fluido.
+    const pequeno = esMovil() || nivelCarga > 1 || !graficaClip;
+    [lienzo.width, lienzo.height] = pequeno ? [540, 960] : [720, 1280];
+    deposito.appendChild(lienzo);
+    const este = { id: Date.now().toString(36), inv, lienzo, g: lienzo.getContext('2d', { alpha: false }), desde: Date.now(), trozos: [] };
+    clip = este;
+    try {
+      pintarClip(performance.now());
+      const video = lienzo.captureStream().getVideoTracks()[0], audio = mezcla.destino('clip');
+      nuestras.add(video);
+      este.grabador = new MediaRecorder(new MediaStream([video, audio]), { mimeType: mime, videoBitsPerSecond: pequeno ? 1500000 : 2500000, audioBitsPerSecond: 96000 });
+      este.grabador.ondataavailable = (e) => { if (e.data && e.data.size) este.trozos.push(e.data); };
+      este.grabador.onerror = () => pararClip();
+      este.grabador.onstop = () => {
+        video.stop();
+        lienzo.remove();
+        if (mezcla) mezcla.quitarDestino('clip');
+        const tipo = mime.split(';')[0], blob = new Blob(este.trozos, { type: tipo });
+        if (blob.size > 20000) {
+          const c = { id: este.id, mini: este.mini, seg: este.seg, blob, archivo: new File([blob], `squadmeet-${este.id}.${tipo === 'video/mp4' ? 'mp4' : 'webm'}`, { type: tipo }) };
+          clips.push(c);
+          // Tope de memoria: se va antes uno ya guardado que uno sin guardar.
+          if (clips.length > (esMovil() ? 6 : 12)) clips.splice(Math.max(0, clips.findIndex((x) => x.guardado)), 1);
+          for (const a of este.para) {
+            a.cola.push(c);
+            enviarA(a, { tipo: 'clip', que: 'listo', id: c.id, mini: c.mini, seg: c.seg });
+          }
+          anunciar(t.clipGuardado);
+        } else {
+          for (const a of este.para) enviarA(a, { tipo: 'clip', que: 'mal' });
+          anunciar(t.clipMal);
+        }
+        cerrandoClip = null;
+        repartirClips();
+      };
+      este.grabador.start();
+    } catch {
+      clip = null;
+      lienzo.remove();
+      mezcla.quitarDestino('clip');
+      avisarClip('mal');
+      anunciar(t.clipMal);
+      return;
+    }
+    este.reloj = setInterval(() => {
+      if (Date.now() - este.desde >= CLIP_SEGUNDOS * 1000) return pararClip();
+      if (!este.mini && Date.now() - este.desde > 3000) este.mini = miniatura(este.lienzo);
+      for (const el of raiz ? raiz.querySelectorAll('.clip-seg') : []) el.textContent = quedaClip();
+    }, 250);
+    avisarClip('grabando', (a) => ({ de: inv === a ? null : inv ? nombreDe(inv, a.t) : a.t.anfitrion, seg: CLIP_SEGUNDOS }));
+    if (inv) anunciar(t.clipGraba(nombreDe(inv)));
+    pintarPanel();
+  }
+  function miniatura(lienzo) {
+    const c = document.createElement('canvas');
+    c.width = 108;
+    c.height = 192;
+    c.getContext('2d').drawImage(lienzo, 0, 0, 108, 192);
+    return c.toDataURL('image/jpeg', 0.6);
+  }
+  function pararClip() {
+    if (!clip) return;
+    const este = cerrandoClip = clip;
+    clip = null;
+    clipFin = Date.now();
+    envioBajo = 0;
+    este.mini = este.mini || miniatura(este.lienzo);
+    este.seg = Math.max(1, Math.min(CLIP_SEGUNDOS, Math.round((Date.now() - este.desde) / 1000)));
+    este.para = [...invitados.values()].filter((a) => a.clips);
+    clearInterval(este.reloj);
+    try { este.grabador.stop(); } catch {}
+    avisarClip('fin');
+    pintarPanel();
+  }
+  const seComparte = (archivo) => { try { return esMovil() && !!navigator.canShare && navigator.canShare({ files: [archivo] }); } catch { return false; } };
+  const compartirClip = (c) => navigator.share({ files: [c.archivo] }).then(() => { c.guardado = true; }, () => {});
+  function bajarClip(c) {
+    const url = URL.createObjectURL(c.archivo), a = document.createElement('a');
+    a.href = url;
+    a.download = c.archivo.name;
+    a.click();
+    c.guardado = true;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  // En iPhone, el vídeo solo llega a Fotos desde el menú de compartir («Guardar vídeo»).
+  function guardarClip(c) {
+    if (seComparte(c.archivo) && /Apple/.test(navigator.vendor)) compartirClip(c); else bajarClip(c);
+  }
+  // En el móvil, el menú de compartir con el vídeo puesto. En el PC, TikTok no deja mandárselo desde otra web: se
+  // descarga y se abre su página de subida.
+  function subirClip(c) {
+    if (seComparte(c.archivo)) return compartirClip(c);
+    bajarClip(c);
+    window.open('https://www.tiktok.com/tiktokstudio/upload', '_blank', 'noopener');
+    clipAviso = t.clipArrastra;
+    pintarPanel();
+  }
+  // Lo que manda la página del amigo. Las antiguas no dicen «puedo» y no se enteran de nada.
+  function clipDeInvitado(inv, m) {
+    const que = m.que;
+    if (que === 'puedo') {
+      if (inv.clips || !tipoClip()) return;
+      inv.canalClip = inv.enlace.pc.createDataChannel('clip', { negotiated: true, id: 1 });
+      inv.canalClip.binaryType = 'arraybuffer';
+      inv.clips = true;
+      mirarGrafica();
+      vigilarEnvio();
+      // Si se cortó a mitad de un vídeo, al volver dice cuáles le faltan.
+      inv.cola = clips.filter((c) => Array.isArray(m.faltan) && m.faltan.includes(c.id));
+      inv.canalClip.onopen = repartirClips;
+      repartirClips();
+      enviarA(inv, { tipo: 'clip', que: 'puedes' });
+      if (clip) enviarA(inv, { tipo: 'clip', que: 'grabando', de: clip.inv ? nombreDe(clip.inv, inv.t) : inv.t.anfitrion, seg: quedaClip() });
+    } else if (que === 'grabar') empezarClip(inv);
+    else if (que === 'parar') pararClip();
+  }
+  // Durante la llamada solo va la miniatura. Los vídeos salen al irse cada amigo o al terminar el grupo: por la conexión de
+  // la llamada, aun a 20 KB/s, al amigo se le quedaba el vídeo a 1 fotograma por segundo (medido el 28/12 con un solo PC).
+  // El ritmo va por el reloj, no por las vueltas: con la pestaña detrás, el navegador frena los temporizadores.
+  let repartiendo = false;
+  const despidiendo = new Set();
+  async function repartirClips() {
+    if (repartiendo) return;
+    repartiendo = true;
+    try {
+      for (;;) {
+        const inv = [...despidiendo].find((i) => i.cola && i.cola.length && i.canalClip.readyState === 'open');
+        if (!inv) break;
+        await mandarClip(inv, inv.cola[0]).catch(() => {});
+        inv.cola.shift();
+      }
+    } finally { repartiendo = false; }
+  }
+  async function mandarClip(inv, c) {
+    const canal = inv.canalClip, pc = inv.enlace.pc, datos = await c.blob.arrayBuffer();
+    // Por el mismo canal que el vídeo, que va en orden: por el de control adelantaba al final del clip anterior y lo cortaba.
+    canal.send(JSON.stringify({ id: c.id, bytes: datos.byteLength, mime: c.blob.type }));
+    let i = 0, antes = performance.now(), ultimo = antes;
+    while (i < datos.byteLength && canal.readyState === 'open' && pc.connectionState !== 'failed') {
+      const ahora = performance.now(), ritmo = grupo ? 250 : 2000; // si los demás siguen en la llamada, sin quitarles la conexión
+      if (ahora - ultimo > 60000) break; // no traga: esa conexión está muerta (con 15 s, un ordenador ahogado se quedaba sin su clip)
+      let cupo = Math.min(ritmo * 1100, (ahora - antes) * ritmo);
+      if (cupo >= 16384) {
+        antes = ahora;
+        while (cupo > 0 && i < datos.byteLength && canal.bufferedAmount < (grupo ? 65536 : 1000000)) {
+          const trozo = datos.slice(i, i + 16384);
+          canal.send(trozo);
+          i += trozo.byteLength;
+          cupo -= trozo.byteLength;
+          ultimo = ahora;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  }
+  // Al irse un amigo o terminar el grupo con algún vídeo a medias, la conexión aguanta (sin cámara ni voz) hasta que le
+  // llega. La cierra su página al tenerlos todos; aquí, como mucho a los 3 minutos.
+  const faltaClip = (inv) => !!inv.clips && (inv.cola.length > 0 || !!(cerrandoClip && cerrandoClip.para.includes(inv)) || inv.canalClip.bufferedAmount > 0);
+  function despedirClip(inv) {
+    despidiendo.add(inv);
+    repartirClips();
+    const desde = Date.now(), reloj = setInterval(() => {
+      if (inv.control.readyState === 'open' && Date.now() - desde < 180000) return;
+      clearInterval(reloj);
+      despidiendo.delete(inv);
+      inv.cola = [];
+      inv.enlace.cerrar();
+      pintarPanel();
+    }, 500);
+  }
+  const PUNTO = '<i class="punto" aria-hidden="true"></i>';
+  function botonClip() {
+    if (!tipoClip() || !enElGrupo().length) return '';
+    return clip
+      ? `<button class="boton secundario clip grabando" data-accion="clip">${PUNTO}${t.clipParar} · <span class="clip-seg">${quedaClip()}</span></button>`
+      : `<button class="boton secundario clip" data-accion="clip">${PUNTO}${t.clip}</button>`;
+  }
+  // Con el panel recogido, el botón redondo junto a la pastilla (es cuando se está hablando con alguien) y, si hay
+  // clips, la miniatura del último, como en la cámara del móvil.
+  // El anillo se llena en los 30 segundos (163 es lo que mide su vuelta).
+  const vueltaClip = () => (163 * (1 - Math.min(1, (Date.now() - clip.desde) / (CLIP_SEGUNDOS * 1000)))).toFixed(1);
+  const anilloClip = () => `<svg viewBox="0 0 60 60" aria-hidden="true"><circle class="aro" cx="30" cy="30" r="26"/>${clip ? `<circle class="lleno" cx="30" cy="30" r="26" style="stroke-dashoffset:${vueltaClip()}"/><rect x="21" y="21" width="18" height="18" rx="4"/>` : '<circle class="rojo" cx="30" cy="30" r="18"/>'}</svg>`;
+  const fotoClip = (c, dentro = '') => `<button class="foto-clip" data-accion="clip-ver" data-id="${c.id}" style="background-image:url(${c.mini})" aria-label="${t.clipVer}" title="${t.clipVer}">${dentro}</button>`;
+  function clipRecogido() {
+    const boton = !grupo || !tipoClip() || !enElGrupo().length ? '' : `<button class="clip-mini ${clip ? 'grabando' : ''}" data-accion="clip" aria-label="${clip ? t.clipParar : t.clip}" title="${clip ? t.clipParar : t.clip}">${anilloClip()}</button>`;
+    return (clips.length ? fotoClip(clips.at(-1), `<b>${clips.length}</b>`) : '') + boton;
+  }
+  const botonesClip = (c) => `<div class="clip-botones"><button data-accion="clip-guardar" data-id="${c.id}">${t.clipGuardar}</button><button class="tiktok" data-accion="clip-tiktok" data-id="${c.id}">TikTok</button></div>`;
+  const nombreClip = (c) => `${t.clipNum(clips.indexOf(c) + 1)} · ${mmss(c.seg)}`;
+  const notaClip = () => `<p class="nota">${clipAviso || (!grupo && despidiendo.size ? t.clipEnviando : grupo && esMovil() ? t.clipSales : t.clipNota)}</p>`;
+  function listaClips() {
+    if (!clips.length || clipAbierto) return '';
+    return `<div class="clips"><b>${t.clipsHoy}</b><ul>${[...clips].reverse().map((c) => `<li>${fotoClip(c)}<div><span>${nombreClip(c)}</span>${botonesClip(c)}</div></li>`).join('')}</ul>${notaClip()}</div>`;
+  }
+  function hojaClip() {
+    const c = clips.find((x) => x.id === clipAbierto);
+    if (!c) return '';
+    return `<div class="clips"><div class="fila"><b>${nombreClip(c)}</b><button class="icono-btn" data-accion="clip-cerrar" aria-label="${t.cerrar1}" title="${t.cerrar1}">${ICONOS.cerrar}</button></div><div class="clip-video"></div>${botonesClip(c)}${notaClip()}</div>`;
+  }
+  // El vídeo es siempre el mismo elemento: al repintar el panel sigue por donde iba.
+  let videoClip = null;
+  function ponerVideoClip() {
+    const sitio = raiz.querySelector('.clip-video'), c = clips.find((x) => x.id === clipAbierto);
+    if (videoClip && (!sitio || videoClip.clip !== c)) {
+      videoClip.pause();
+      URL.revokeObjectURL(videoClip.src);
+      videoClip.remove();
+      videoClip = null;
+    }
+    if (!sitio || !c || (videoClip && videoClip.parentNode === sitio)) return;
+    const seguir = !videoClip || !videoClip.parado;
+    if (!videoClip) {
+      videoClip = document.createElement('video');
+      Object.assign(videoClip, { clip: c, src: URL.createObjectURL(c.blob), muted: true, loop: true, playsInline: true, controls: true });
+      const v = videoClip;
+      v.onplay = () => { v.parado = false; };
+      v.onpause = () => { if (v.isConnected) v.parado = true; };
+    }
+    sitio.appendChild(videoClip);
+    if (seguir) videoClip.play().catch(() => {});
+  }
 
   // ── El grupo ──────────────────────────────────────────────────────────────────────────────────
 
@@ -1285,6 +1648,7 @@ function iniciarSquad() {
   // Por tiempo, el grupo queda en pausa: se conserva su enlace para seguir con él al ganar más tiempo.
   function terminarGrupo(motivo = 'cerrado') {
     if (!grupo) return;
+    pararClip();
     for (const inv of [...invitados.values()]) quitarInvitado(inv, motivo);
     votos.clear();
     if (grupo.cartero) grupo.cartero.cerrar();
@@ -1652,6 +2016,7 @@ function iniciarSquad() {
     try { m = JSON.parse(datos); } catch { return; }
     if (m.tipo === 'chat' && typeof m.texto === 'string') return recibirChat(inv, m.texto);
     if (m.tipo === 'voto') return votar(inv, !!m.si);
+    if (m.tipo === 'clip') return clipDeInvitado(inv, m);
     if (m.tipo === 'camara') inv.camara = !!m.activa;
     else if (m.tipo === 'adios') quitarInvitado(inv, null);
     else if (m.tipo === 'espejo') inv.espejo = !!m.activo;
@@ -1670,11 +2035,12 @@ function iniciarSquad() {
     votos.delete(inv.id);
     if (estaba && motivo !== 'cerrado' && motivo !== 'agotado') anunciar(motivo === 'expulsado' ? t.sacado(nombre) : t.sale(nombre));
     // pausa: aún puede ganar los 30 minutos de hoy, así que el amigo espera en vez de irse.
+    const sigue = motivo !== 'expulsado' && faltaClip(inv);
     if (motivo) enviarA(inv, motivo === 'agotado' ? { tipo: motivo, pausa: !plan.extra } : { tipo: motivo });
     clearTimeout(inv.corte);
     clearTimeout(inv.plazo);
     inv.control.onclose = null;
-    setTimeout(() => inv.enlace.cerrar(), motivo ? 400 : 0);
+    if (sigue) despedirClip(inv); else setTimeout(() => inv.enlace.cerrar(), motivo ? 400 : 0);
     if (inv.video) inv.video.remove();
     if (inv.audio) { inv.audio.srcObject = null; inv.audio.remove(); }
     soltarVisor(inv);
@@ -2143,7 +2509,7 @@ function iniciarSquad() {
 .raiz.movil .pastilla { position: fixed; top: 12px; right: 12px; }
 /* Mientras Ome.tv pide iniciar sesión, sus botones están abajo: el panel sube para no taparlos. */
 .raiz.movil.arriba { top: calc(12px * var(--k, 1)); bottom: auto; }
-.tarjeta, .pastilla { zoom: var(--k, 1); pointer-events: auto; }
+.tarjeta, .pastilla, .clip-mini, .recogido .foto-clip { zoom: var(--k, 1); pointer-events: auto; }
 .tarjeta {
   width: 312px; max-height: calc(100vh / var(--k, 1) - 32px); overflow: auto;
   background: var(--papel); border: 3px solid var(--tinta); border-radius: 16px;
@@ -2321,6 +2687,35 @@ a.boton.oscuro { color: var(--papel); }
 }
 .pastilla.con-anuncio { background: var(--amarillo); }
 .pastilla.con-anuncio span { animation: entrar .25s ease-out; }
+.punto { width: 12px; height: 12px; border-radius: 50%; background: #e5342a; border: 2px solid var(--tinta); flex: none; }
+.boton.clip.grabando { background: var(--coral); }
+.boton.clip.grabando .punto { background: #fff; }
+.clip-seg { font-variant-numeric: tabular-nums; min-width: 1.3em; }
+.recogido { display: flex; align-items: flex-start; gap: 8px; width: max-content; }
+.clip-mini { appearance: none; border: 0; cursor: pointer; flex: none; width: 46px; height: 46px; padding: 2px; border-radius: 50%; background: var(--tinta); }
+.clip-mini svg { width: 100%; height: 100%; display: block; }
+.clip-mini circle { fill: none; stroke-width: 5; }
+.clip-mini .aro { stroke: #fff; }
+.clip-mini.grabando .aro { stroke: rgba(255, 255, 255, .28); }
+.clip-mini .rojo, .clip-mini rect { fill: #ff3b30; }
+.clip-mini .lleno { stroke: #ff3b30; stroke-linecap: round; stroke-dasharray: 163; transform: rotate(-90deg); transform-origin: 30px 30px; }
+.foto-clip { appearance: none; position: relative; cursor: pointer; flex: none; padding: 0; width: 44px; height: 60px; border: 3px solid var(--tinta); border-radius: 10px; background: var(--tinta) center / cover; }
+.foto-clip b { position: absolute; right: -9px; top: -9px; min-width: 21px; height: 21px; padding: 0 4px; border: 2px solid var(--tinta); border-radius: 99px; background: var(--amarillo); color: var(--tinta); font: 800 12px/17px system-ui, sans-serif; text-align: center; }
+.raiz.movil .clip-mini { position: fixed; top: 66px; right: 12px; }
+.raiz.movil .recogido .foto-clip { position: fixed; top: 122px; right: 13px; }
+.clips { display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border: 2px solid var(--tinta); border-radius: 11px; background: var(--blanco); }
+.clips .fila { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px -4px 0; }
+.clips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 214px; overflow: auto; }
+.clips li { display: flex; gap: 10px; align-items: center; }
+.clips li > div { flex: 1; min-width: 0; }
+.clips li span { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clip-botones { display: flex; gap: 6px; margin-top: 4px; }
+.clip-botones button { appearance: none; flex: 1; min-height: 36px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--blanco); color: var(--tinta); font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+.clip-botones .tiktok { background: var(--amarillo); }
+.clip-video video { display: block; width: 100%; height: 250px; border-radius: 9px; background: #000; }
+.clips .nota { margin: 0; color: var(--tinta-2); }
+.consejo .mas { appearance: none; border: 0; background: none; padding: 4px 0; text-align: left; font: inherit; font-weight: 700; font-size: 13px; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.consejo { display: flex; flex-direction: column; gap: 3px; }
 button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes entrar { from { opacity: 0; transform: translateY(3px); } }
@@ -2400,7 +2795,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     if (!iphoneEnEscritorio()) return false;
     let veces = 0;
     try { veces = Number(localStorage.getItem('squadmeet:consejo-escritorio')) || 0; } catch {}
-    if (veces >= 3) return false;
+    if (veces >= 6) return false;
     if (!consejoContado) {
       consejoContado = true;
       try { localStorage.setItem('squadmeet:consejo-escritorio', String(veces + 1)); } catch {}
@@ -2532,7 +2927,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
   const enlaceGrupo = () => `${SITIO}${t.ruta}/#${grupo.id}`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let ultimoHtml = '';
+  let ultimoHtml = '', ultimoRecogido = '';
   function pintarPanel() {
     if (!raiz) return;
     if (tocandoVolumen) { repintar = true; return; }
@@ -2540,7 +2935,11 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     const n = grupo ? 1 + conectados : 0;
     if (plegado) {
       ultimoHtml = '';
-      raiz.innerHTML = `<button class="pastilla ${anuncio ? 'con-anuncio' : ''}" data-accion="desplegar" aria-label="${t.abrir}">${ICONOS.marca}<span>${anuncio ? esc(anuncio) : contando ? mmss(restantes()) : grupo ? `${n}/${1 + maxInvitados()}` : 'Squad'}</span></button>`;
+      const recogido = `<div class="recogido"><button class="pastilla ${anuncio ? 'con-anuncio' : ''}" data-accion="desplegar" aria-label="${t.abrir}">${ICONOS.marca}<span>${anuncio ? esc(anuncio) : contando ? mmss(restantes()) : grupo ? `${n}/${1 + maxInvitados()}` : 'Squad'}</span></button>${clipRecogido()}</div>`;
+      // Si solo han cambiado el reloj o el anillo (que van por su cuenta), no se toca: cambiar el botón justo al pulsarlo pierde el toque.
+      const igual = recogido.replace(/\d+:\d\d</, '<').replace(/dashoffset:[\d.]+/, '');
+      if (igual !== ultimoRecogido || !raiz.querySelector('.recogido')) { ultimoRecogido = igual; raiz.innerHTML = recogido; }
+      ponerVideoClip();
       colocar();
       return;
     }
@@ -2570,7 +2969,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       const guardado = leerGuardado();
       cuerpo = `
         <p class="texto">${t.presentacion(maxInvitados())}</p>
-        ${pideSesionEnIphone() ? `<p class="aviso">${t.loginSafari}</p>` : consejoEscritorio() ? `<p class="nota">${t.recordarEscritorio}</p>` : ''}
+        ${pideSesionEnIphone() ? `<p class="aviso">${t.loginSafari}</p>` : consejoEscritorio() ? `<div class="aviso consejo"><b>${t.escritorioTitulo}</b><span>${t.recordarEscritorio}</span><button class="mas" data-accion="consejo-hecho">${t.hecho1}</button></div>` : ''}
         ${error ? `<p class="error">${esc(error)}</p>` : ''}
         ${guardado
           ? `<button class="boton primario" data-accion="reanudar" ${preparando ? 'disabled' : ''}>${preparando ? t.preparando : t.reanudar}</button>
@@ -2612,12 +3011,15 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
           <div class="etiqueta">${t.enGrupo}</div>
           <ul class="personas">${filas.join('')}</ul>
         </div>
+        ${botonClip()}
+        ${listaClips()}
         ${plan.pro ? bloqueChat(conectados) : bloqueTiempo()}
         ${invitados.size && volumenFunciona ? `<label class="volumen">${ICONOS.volumen}<input class="vol" type="range" min="0" max="1" step="0.05" value="${volumenAmigos}" aria-label="${esc(t.volumen)}"></label>` : ''}
         ${aviso ? `<p class="aviso">${esc(aviso)}</p>` : ''}
         <p class="nota">${notaGrupo(conectados)}</p>
         <button class="boton peligro ${confirmar === 'terminar' ? 'confirmar' : ''}" data-accion="terminar">${confirmar === 'terminar' ? t.seguro : t.terminar}</button>`;
     }
+    cuerpo = hojaClip() + (grupo ? '' : listaClips()) + cuerpo;
     if (avisoInvitar) cuerpo = `<p class="exito">${esc(avisoInvitar)}</p>${cuerpo}`;
     const html = `
       <section class="tarjeta" aria-label="SquadMeet">
@@ -2649,6 +3051,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     }
     const lista = raiz.querySelector('.mensajes');
     if (lista) lista.scrollTop = lista.scrollHeight;
+    ponerVideoClip();
     colocar();
   }
 
@@ -2808,7 +3211,14 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     else if (accion === 'cancelar') { vista = ''; planPendiente = ''; pintarPanel(); }
     else if (accion === 'salir') salirDeCuenta();
     else if (accion === 'terminar') terminarGrupo();
-    else if (accion === 'plegar') { plegado = true; pintarPanel(); }
+    else if (accion === 'plegar') { plegado = true; clipAbierto = null; pintarPanel(); }
+    else if (accion === 'clip') { if (clip) pararClip(); else empezarClip(null); }
+    else if (accion === 'clip-ver') { plegado = false; clipAviso = ''; clipAbierto = b.dataset.id; pintarPanel(); }
+    else if (accion === 'clip-guardar' || accion === 'clip-tiktok') {
+      const c = clips.find((x) => x.id === b.dataset.id);
+      if (c) (accion === 'clip-guardar' ? guardarClip : subirClip)(c);
+    } else if (accion === 'clip-cerrar') { clipAbierto = null; clipAviso = ''; pintarPanel(); }
+    else if (accion === 'consejo-hecho') { try { localStorage.setItem('squadmeet:consejo-escritorio', '9'); } catch {} pintarPanel(); }
     else if (accion === 'espejo') {
       espejoYo = !espejoYo;
       try { localStorage.setItem(CLAVE_ESPEJO, espejoYo ? '1' : '0'); } catch {}
@@ -2871,6 +3281,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       espejo: espejoYo,
       amigos: [...invitados.values()].map((i) => ({ nombre: i.nombre, estado: i.estado, via: i.via, orient: i.orient, espejo: !!i.espejo, escala: ESCALAS[i.regulador.escala] / ESCALAS[techo()] })),
       pantallas: visores.size,
+      clip: { aMedias: clipAMedias, normal: Math.round(envioNormal * 10) / 10 },
       plan: { pro: plan.pro, plan: plan.plan, cuenta: plan.cuenta, restantes: Math.round(restantes()), extra: plan.extra, contando, agotado },
     }),
   };

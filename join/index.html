@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../icono-180.png">
 <link rel="preload" href="../fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../invitado.css?v=5d26ad85d8">
+<link rel="stylesheet" href="../invitado.css?v=867977d1f1">
 </head>
 <body>
 <main>
@@ -44,6 +44,13 @@
     <div id="estado" class="cartel"><span class="girando"></span><span id="estado-texto" data-t="conectandoAmigo">Conectando con tu amigo…</span></div>
     <button id="sonido" class="cartel" hidden data-t="activarSonido">Toca para activar el sonido</button>
     <p id="aviso" class="aviso" role="status" hidden></p>
+    <p id="grabando" class="grabando-ahora" role="status" hidden><i aria-hidden="true"></i><span id="grabando-texto"></span></p>
+    <button id="b-mini" class="foto-clip" hidden aria-label="Ver el clip" title="Ver el clip" data-t-aria="clipVer" data-t-title="clipVer"><b id="b-mini-n"></b></button>
+    <div id="clip" class="clip" hidden>
+      <header><b id="clip-nombre"></b><button id="clip-cerrar" class="cerrar" aria-label="Cerrar" data-t-aria="cerrar"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></header>
+      <div id="clip-dentro"></div>
+      <p id="clip-nota" class="nota"></p>
+    </div>
     <div class="flotantes">
       <button id="b-votar" class="control" hidden aria-pressed="false" aria-label="Pedir siguiente" title="Pedir siguiente" data-t-aria="votar" data-t-title="votar"><svg viewBox="0 0 24 24"><path d="M5 6.5v11l8-5.5zM13 6.5v11l8-5.5z"/></svg><span class="globo" hidden></span></button>
       <button id="b-chat" class="control" hidden aria-label="Chat del grupo" title="Chat del grupo" data-t-aria="chat" data-t-title="chat"><svg viewBox="0 0 24 24"><path d="M4.5 18.5V7A2.5 2.5 0 0 1 7 4.5h10A2.5 2.5 0 0 1 19.5 7v7a2.5 2.5 0 0 1-2.5 2.5H8.5z"/></svg><span class="globo" hidden></span></button>
@@ -56,6 +63,7 @@
     <nav class="controles" aria-label="Controles" data-t-aria="controles">
       <button id="b-mic" class="control" aria-label="Silenciar micrófono" title="Micrófono" data-t-aria="silenciarMic" data-t-title="microfono"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
       <button id="b-cam" class="control" aria-label="Apagar cámara" title="Cámara" data-t-aria="apagarCam" data-t-title="camara"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg></button>
+      <button id="b-clip" class="control" hidden aria-label="Grabar un clip de 30 s" title="Grabar un clip de 30 s" data-t-aria="clip" data-t-title="clip"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="aro" cx="30" cy="30" r="26"/><circle class="lleno" cx="30" cy="30" r="26"/><circle class="rojo" cx="30" cy="30" r="18"/><rect x="21" y="21" width="18" height="18" rx="4"/></svg></button>
       <button id="b-girar" class="control" aria-label="Cambiar de cámara" title="Cambiar de cámara" hidden data-t-aria="girar" data-t-title="girar"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.5-2h4.4l1.5 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M9 12.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2M14.5 8.5v2h-2M9.5 16.5v-2h2"/></svg></button>
       <button id="b-espejo" class="control" aria-label="Invertir imagen" title="Invertir imagen" aria-pressed="false" data-t-aria="invertir" data-t-title="invertir"><svg viewBox="0 0 24 24"><path d="M12 3v2.5M12 9v2.5M12 15v2.5M12 21v-.5"/><path d="M9 7.5 3.5 17H9zM15 7.5l5.5 9.5H15z"/></svg></button>
       <button id="b-salir" class="control salir" aria-label="Salir del grupo" title="Salir" data-t-aria="salirGrupo" data-t-title="salir"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
@@ -72,6 +80,11 @@
       </div>
       <h1 id="fin-titulo"></h1>
       <p id="fin-texto"></p>
+      <div id="fin-clips" class="fin-clips" hidden>
+        <b data-t="clipsHoy">Vuestros clips de hoy</b>
+        <ul id="fin-lista"></ul>
+        <p class="nota" data-t="clipNota">Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.</p>
+      </div>
       <a id="fin-enlace" class="boton primario" href="/">Crear mi grupo ya</a>
       <a id="fin-cuenta" class="boton" href="/cuenta/" data-t="finCuenta">Crear cuenta</a>
       <button id="reintentar" class="fin-volver" data-t="volver">Volver a entrar</button>
@@ -82,6 +95,6 @@
 
 <script src="../web.js?v=3b544eb03b"></script>
 <script src="../senal.js?v=b344eff321"></script>
-<script src="../invitado.js?v=12a7ead698"></script>
+<script src="../invitado.js?v=a91ee97abd"></script>
 </body>
 </html>
