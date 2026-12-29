@@ -404,6 +404,14 @@
           <p>Últimos 30 días, desde el 29/12. Cada cuenta cuenta una vez; la tuya no.</p>
           <div class="tabla"><table><thead><tr><th scope="col">Abrieron el pago</th><th scope="col">Pagaron</th><th scope="col">%</th></tr></thead>
           <tbody><tr><td>${total('pago-abierto')}</td><td>${total('pago-hecho')}</td><td>${total('pago-abierto') ? (100 * total('pago-hecho') / total('pago-abierto')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
+        </section>
+        <section class="caja-cuenta" data-viral>
+          <h2>Clips y amigos</h2>
+          <p>Últimos 30 días, desde el 29/12. En los clips, cada navegador cuenta una vez al día.</p>
+          <div class="tabla"><table><thead><tr><th scope="col">Con clip</th><th scope="col">Lo guardan</th><th scope="col">Van a TikTok</th></tr></thead>
+          <tbody><tr><td>${total('clip')}</td><td>${total('clip-guardar')}</td><td>${total('clip-tiktok')}</td></tr></tbody></table></div>
+          <div class="tabla"><table><thead><tr><th scope="col">Invitados</th><th scope="col">Van a instalarlo</th><th scope="col">%</th></tr></thead>
+          <tbody><tr><td>${total('invitado')}</td><td>${total('invitado-instala')}</td><td>${total('invitado') ? (100 * total('invitado-instala') / total('invitado')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
         </section>`;
     }
     function vistaDentro() {
@@ -649,6 +657,18 @@
       document.cookie = `${nombre}=; Max-Age=0; path=/`;
     }
   }
+
+  // Invitados que luego van a por SquadMeet (tienda, guía del móvil, favorito o descarga): una vez por navegador.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !(a.hostname === 'chromewebstore.google.com' || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori)\//.test(a.pathname))) return;
+    try {
+      if (!localStorage.getItem('squadmeet:medido:invitado') || localStorage.getItem('squadmeet:medido:invitado-instala')) return;
+      localStorage.setItem('squadmeet:medido:invitado-instala', '1');
+    } catch { return; }
+    const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
+    fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que: 'invitado-instala' }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  }, true);
 
   // Lo que se hace en la web (Google Analytics, y solo si se ha aceptado): ir a la tienda, empezar la guía y comprar.
   document.addEventListener('click', (e) => {

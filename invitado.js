@@ -1,6 +1,16 @@
 // Página de los amigos (/unirse/ y /join/): entrar con nombre, conectar con el anfitrión y la llamada.
 // Va aparte del HTML para que la política de seguridad no tenga que permitir scripts en línea.
 const $ = (id) => document.getElementById(id);
+// Totales anónimos (medir en senal/api.js): una vez por navegador y día; «invitado», una sola vez.
+function medir(que, siempre) {
+  try {
+    const clave = 'squadmeet:medido:' + que, dia = siempre ? '1' : new Date().toDateString();
+    if (localStorage.getItem(clave) === dia) return;
+    localStorage.setItem(clave, dia);
+  } catch { return; }
+  const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
+  fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+}
 
 // La página sale en el idioma del navegador de cada amigo, y se lo decimos al anfitrión para que
 // los nombres y avisos de su lienzo también vayan en ese idioma.
@@ -273,6 +283,7 @@ async function conectar() {
     const st = pc.connectionState;
     if (st === 'connected') {
       yo.conectado = true;
+      medir('invitado', true);
       pausaHasta = 0;
       fallos = 0;
       sinAnfitrion.clear();
@@ -566,7 +577,7 @@ function botonesClip(c) {
   const caja = document.createElement('div'), nota = document.createElement('p');
   caja.className = 'clip-botones';
   nota.className = 'clip-dice';
-  const [guardar, tiktok] = [[T.clipGuardar, () => guardarClip(c)], ['TikTok', () => subirClip(c, nota)]].map(([texto, alTocar]) => {
+  const [guardar, tiktok] = [[T.clipGuardar, () => { medir('clip-guardar'); guardarClip(c); }], ['TikTok', () => { medir('clip-tiktok'); subirClip(c, nota); }]].map(([texto, alTocar]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = texto;
@@ -682,6 +693,7 @@ function recibirTrozo(yo, d) {
   if (l.hay >= l.bytes) {
     yo.llega = null;
     l.c.archivo = new File(l.trozos, `squadmeet-${l.c.id}.${l.mime === 'video/mp4' ? 'mp4' : 'webm'}`, { type: l.mime });
+    medir('clip');
     l.c.mal = false;
   } else if (lleva === l.c.lleva) return;
   l.c.lleva = lleva;

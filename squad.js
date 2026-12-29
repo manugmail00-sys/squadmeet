@@ -1346,6 +1346,7 @@ function iniciarSquad() {
         if (blob.size > 20000) {
           const c = { id: este.id, mini: este.mini, seg: este.seg, blob, archivo: new File([blob], `squadmeet-${este.id}.${tipo === 'video/mp4' ? 'mp4' : 'webm'}`, { type: tipo }) };
           clips.push(c);
+          medir('clip');
           // Tope de memoria: se va antes uno ya guardado que uno sin guardar.
           if (clips.length > (esMovil() ? 6 : 12)) clips.splice(Math.max(0, clips.findIndex((x) => x.guardado || x.borrado)), 1);
           for (const a of este.para) {
@@ -3234,7 +3235,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     else if (accion === 'clip-ver') { plegado = false; clipAviso = ''; clipAbierto = b.dataset.id; pintarPanel(); }
     else if (accion === 'clip-guardar' || accion === 'clip-tiktok') {
       const c = clips.find((x) => x.id === b.dataset.id);
-      if (c) (accion === 'clip-guardar' ? guardarClip : subirClip)(c);
+      if (c) { medir(accion); (accion === 'clip-guardar' ? guardarClip : subirClip)(c); }
     } else if (accion === 'clip-cerrar') {
       // Con el grupo terminado, la X solo vuelve a la lista: allí están los clips para guardarlos.
       const c = clips.find((x) => x.id === clipAbierto);
