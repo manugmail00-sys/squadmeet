@@ -139,3 +139,9 @@ a.boton { text-decoration: none; color: var(--tinta); background: var(--blanco);
 .fin-grupo b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 19px/1.2 var(--titulo); }
 .fin-grupo small { font-size: 13px; font-weight: 600; }
 @media (max-height: 700px) { #fin { gap: 12px; padding-top: 14px; padding-bottom: 14px; } #fin .marca { font-size: 17px; } #fin .tarjeta { gap: 13px; padding-top: 18px; padding-bottom: 14px; } .fin-grupo span { aspect-ratio: 16 / 7; } }
+#fin .nota { margin: -8px 0 0; font-size: 14px; }
+#fin.vuelve #fin-nota { order: 3; }
+#fin.vuelve #fin-movil { order: 4; }
+a.fin-volver { display: flex; align-items: center; justify-content: center; }
+.espera { position: absolute; left: 50%; top: calc(42% + 92px); transform: translateX(-50%); padding: 12px 16px; color: #fff; font-weight: 700; font-size: 15px; text-align: center; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.espera[hidden] { display: none; }

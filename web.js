@@ -419,6 +419,7 @@
           <tbody><tr><td>${total('clip')}</td><td>${total('clip-guardar')}</td><td>${total('clip-tiktok')}</td></tr></tbody></table></div>
           <div class="tabla"><table><thead><tr><th scope="col">Invitados</th><th scope="col">Van a instalarlo</th><th scope="col">%</th></tr></thead>
           <tbody><tr><td>${total('invitado')}</td><td>${total('invitado-instala')}</td><td>${total('invitado') ? (100 * total('invitado-instala') / total('invitado')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
+          <p class="consejo">Desde el móvil, ${total('invitado-envia')} se mandaron el enlace al ordenador. La reseña se pidió ${total('valorar-sale')} veces y ${total('valorar-va')} fueron a escribirla.</p>
         </section>`;
     }
     function vistaDentro() {
@@ -668,7 +669,7 @@
   // Invitados que luego van a por SquadMeet (tienda, guía del móvil, favorito o descarga): una vez por navegador.
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || !(a.hostname === 'chromewebstore.google.com' || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori)\//.test(a.pathname))) return;
+    if (!a || !(a.hostname === 'chromewebstore.google.com' || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
     try {
       if (!localStorage.getItem('squadmeet:medido:invitado') || localStorage.getItem('squadmeet:medido:invitado-instala')) return;
       localStorage.setItem('squadmeet:medido:invitado-instala', '1');

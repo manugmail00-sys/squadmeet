@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../icono-180.png">
 <link rel="preload" href="../fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../invitado.css?v=867977d1f1">
+<link rel="stylesheet" href="../invitado.css?v=6774624e5e">
 </head>
 <body>
 <main>
@@ -42,6 +42,7 @@
     <video id="remoto" playsinline autoplay></video>
     <video id="yo" class="pip" muted playsinline autoplay></video>
     <div id="estado" class="cartel"><span class="girando"></span><span id="estado-texto" data-t="conectandoAmigo">Conectando con tu amigo…</span></div>
+    <a id="espera" class="espera" href="/" target="_blank" rel="noopener" hidden data-t="esperaCrea">Crea tu propio grupo</a>
     <button id="sonido" class="cartel" hidden data-t="activarSonido">Toca para activar el sonido</button>
     <p id="aviso" class="aviso" role="status" hidden></p>
     <p id="grabando" class="grabando-ahora" role="status" hidden><i aria-hidden="true"></i><span id="grabando-texto"></span></p>
@@ -85,16 +86,17 @@
         <ul id="fin-lista"></ul>
         <p class="nota" data-t="clipNota">Guárdalos antes de cerrar esta página. Si los publicas, pide permiso al desconocido y a tus amigos.</p>
       </div>
-      <a id="fin-enlace" class="boton primario" href="/">Crear mi grupo ya</a>
-      <a id="fin-cuenta" class="boton" href="/cuenta/" data-t="finCuenta">Crear cuenta</a>
+      <a id="fin-enlace" class="boton primario" href="/">Crear mi grupo</a>
+      <p id="fin-nota" class="nota"></p>
+      <a id="fin-movil" class="fin-volver" href="/favorito/" data-t="finMovil">Usarlo en este móvil</a>
       <button id="reintentar" class="fin-volver" data-t="volver">Volver a entrar</button>
       <button id="fin-pedir" class="fin-volver" data-t="finPedir">Pedir otro enlace a mi amigo</button>
     </div>
   </section>
 </main>
 
-<script src="../web.js?v=a5e0fbf796"></script>
+<script src="../web.js?v=aaaa57fc18"></script>
 <script src="../senal.js?v=b344eff321"></script>
-<script src="../invitado.js?v=b390aed23f"></script>
+<script src="../invitado.js?v=d1d2b85ca6"></script>
 </body>
 </html>

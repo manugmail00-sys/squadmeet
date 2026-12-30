@@ -14,7 +14,7 @@ function medir(que, siempre) {
 
 // La página sale en el idioma del navegador de cada amigo, y se lo decimos al anfitrión para que
 // los nombres y avisos de su lienzo también vayan en ese idioma.
-const IDIOMA = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
+const IDIOMA = (/^(es|fr|pt|ro)\b/i.exec(navigator.language || '') || ['en'])[0].toLowerCase();
 const T = {
   es: {
     titulo: 'Te han invitado a un grupo',
@@ -53,9 +53,10 @@ const T = {
     sinGiro: 'No se ha podido cambiar de cámara.',
     fuera: 'Has salido del grupo', finVuelve: '¿Vuelves a entrar?', finVuelveTexto: 'El enlace funciona mientras tu amigo tenga el grupo abierto.',
     finCreas: 'Creas el grupo', finAmigo: 'Amigo', finTu: 'Tú',
-    finCrea: (n) => (n ? `${n}, crea ya otro grupo` : 'Crea ya otro grupo'), finCreaTexto: 'Te faltan 3 amigos. Invítalos con un enlace: 45 minutos gratis al día.',
-    finSigue: '¿Seguís? Crea ya tu grupo', finSigueTexto: 'Tú también tienes 45 minutos gratis al día. Manda tu enlace y seguís.',
-    finBoton: 'Crear mi grupo ya', finExtension: 'Descargar la extensión gratis', finCuenta: 'Crear cuenta',
+    finCrea: (n) => (n ? `${n}, crea tu grupo` : 'Crea tu grupo'), finCreaTexto: 'Te faltan 3 amigos. Invítalos con un enlace: 45 minutos gratis al día.',
+    finSigue: '¿Seguís? Crea tu grupo', finSigueTexto: 'Tú también tienes 45 minutos gratis al día. Manda tu enlace y seguís.',
+    finBoton: 'Crear mi grupo', finNota: 'Gratis, con la extensión de Chrome Web Store.',
+    finPC: 'Enviarme el enlace al ordenador', finPCNota: 'La extensión se instala en el ordenador. Abre allí el enlace y crea tu grupo.', finPCMensaje: 'Para crear mi grupo de Ome.tv con SquadMeet, desde el ordenador:', finMovil: 'Usarlo en este móvil', esperaCrea: 'Crea tu propio grupo',
     finPedir: 'Pedir otro enlace a mi amigo', finPedirMensaje: '¿Abres otro grupo en SquadMeet? Pásame el enlace.',
   },
   en: {
@@ -95,10 +96,140 @@ const T = {
     sinGiro: "Couldn't switch camera.",
     fuera: 'You left the group', finVuelve: 'Want to go back in?', finVuelveTexto: 'The link works for as long as your friend keeps the group open.',
     finCreas: 'You host', finAmigo: 'Friend', finTu: 'You',
-    finCrea: (n) => (n ? `${n}, start a new group now` : 'Start a new group now'), finCreaTexto: '3 spots to fill. Invite friends with a link: 45 free minutes a day.',
-    finSigue: 'Keep going? Start your group now', finSigueTexto: 'You get 45 free minutes a day too. Send your link and carry on.',
-    finBoton: 'Start my group now', finExtension: 'Get the free extension', finCuenta: 'Create account',
+    finCrea: (n) => (n ? `${n}, start your own group` : 'Start your own group'), finCreaTexto: '3 spots to fill. Invite friends with a link: 45 free minutes a day.',
+    finSigue: 'Keep going? Start your group', finSigueTexto: 'You get 45 free minutes a day too. Send your link and carry on.',
+    finBoton: 'Start my group', finNota: 'Free, with the extension from the Chrome Web Store.',
+    finPC: 'Send the link to my computer', finPCNota: 'The extension installs on a computer. Open the link there and start your group.', finPCMensaje: 'To start my Ome.tv group with SquadMeet, from the computer:', finMovil: 'Use it on this phone', esperaCrea: 'Start your own group',
     finPedir: 'Ask my friend for a new link', finPedirMensaje: 'Can you open another SquadMeet group? Send me the link.',
+  },
+  fr: {
+    titulo: 'On t’invite dans un groupe',
+    entradilla: 'Tu vas aller sur Ome.tv avec ton ami. Ta caméra apparaîtra à côté de la sienne et vous verrez l’autre personne ensemble.',
+    tuNombre: 'Ton prénom', opcional: '(facultatif)', comoTeVera: 'Ce que verra ton ami',
+    unirme: 'Rejoindre', abriendo: 'Ouverture de la caméra…',
+    notaInicio: 'Mets des écouteurs pour éviter l’écho. Rien à installer.',
+    conectandoAmigo: 'Connexion à ton ami…', conectando: 'Connexion…',
+    activarSonido: 'Touche pour activer le son',
+    controles: 'Commandes', microfono: 'Micro', camara: 'Caméra', girar: 'Changer de caméra', salir: 'Quitter', invertir: 'Inverser l’image',
+    silenciarMic: 'Couper le micro', activarMic: 'Activer le micro',
+    apagarCam: 'Couper la caméra', encenderCam: 'Activer la caméra', salirGrupo: 'Quitter le groupe',
+    volver: 'Revenir dans le groupe',
+    enlaceMal: 'Ce lien ne marche pas', enlaceMalTexto: 'Demande à ton ami de te le renvoyer.',
+    sinPermiso: 'Tu dois autoriser la caméra et le micro. Vérifie les réglages du navigateur et réessaie.',
+    sinCamara: 'Impossible d’ouvrir la caméra. Ferme-la dans les autres applis et réessaie.',
+    cortado: 'La connexion a été coupée. Reconnexion…',
+    sacado: 'On t’a retiré du groupe',
+    cerrado: 'Le groupe est terminé',
+    desconectado: 'Ton ami s’est déconnecté. On attend son retour…',
+    reintentando: 'Connexion impossible. Nouvel essai…',
+    sigueConTurn: 'On n’arrive pas à joindre ton ami. On continue d’essayer…',
+    sigueSinTurn: 'Ton réseau ne permet pas de joindre ton ami. En données mobiles, essaie le Wi-Fi. On continue d’essayer…',
+    noAbierto: 'Ton ami n’a pas encore ouvert le groupe. On attend…',
+    lleno: 'Le groupe est complet', llenoTexto: 'Il n’y a plus de place. Si quelqu’un part, reviens.',
+    agotado: 'Le temps gratuit de ton ami est écoulé',
+    pausa: 'Le temps gratuit de ton ami est écoulé. Reste ici : s’il gagne 30 minutes ou passe à Pro, tu reviens dans le groupe automatiquement.', pausaPro: 'Le temps gratuit de ton ami est écoulé pour aujourd’hui. Reste ici : s’il passe à Pro, tu reviens dans le groupe automatiquement.', pausaLarga: 'S’il obtient plus de temps, ce même lien remarchera. Tu peux aussi créer le groupe toi-même.',
+    ultimoMinuto: 'Il reste 1 minute gratuite à ton ami aujourd’hui.',
+    sinImagen: 'Caméra coupée, tu n’es plus dans l’image. On t’entend toujours.',
+    clip: 'Enregistrer un clip de 30 s', clipParar: 'Arrêter le clip', clipGraba: (n) => (n ? `${n} enregistre un clip` : 'Enregistrement d’un clip'),
+    clipGuardado: 'Clip enregistré', clipMal: 'Le clip n’a pas pu être enregistré.', clipsHoy: 'Vos clips du jour', clipNum: (n) => `Clip ${n}`, clipVer: 'Voir le clip', clipGuardar: 'Enregistrer', clipBorrar: 'Supprimer le clip',
+    clipNota: 'Enregistre-les avant de fermer cette page. Si tu les publies, demande d’abord à l’inconnu et à tes amis.', clipNoLlego: 'La vidéo n’est pas arrivée.',
+    clipLuego: 'La vidéo t’arrive à la fin de l’appel, pour qu’il reste fluide.',
+    clipSales: 'Si tu ouvres TikTok maintenant, ta caméra s’arrête. Le clip t’attendra ici à la fin.', clipArrastra: 'Vidéo téléchargée. Fais-la glisser sur la page TikTok qui vient de s’ouvrir.',
+    chat: 'Chat du groupe', escribir: 'Écris au groupe…', enviar: 'Envoyer', cerrar: 'Fermer', tu: 'Toi', votar: 'Demander le suivant',
+    sinGiro: 'Impossible de changer de caméra.',
+    fuera: 'Tu as quitté le groupe', finVuelve: 'Tu reviens ?', finVuelveTexto: 'Le lien marche tant que ton ami garde le groupe ouvert.',
+    finCreas: 'Tu crées le groupe', finAmigo: 'Ami', finTu: 'Toi',
+    finCrea: (n) => (n ? `${n}, crée ton groupe` : 'Crée ton groupe'), finCreaTexto: 'Il te manque 3 amis. Invite-les avec un lien : 45 minutes gratuites par jour.',
+    finSigue: 'On continue ? Crée ton groupe', finSigueTexto: 'Toi aussi, tu as 45 minutes gratuites par jour. Envoie ton lien et continuez.',
+    finBoton: 'Créer mon groupe', finNota: 'Gratuit, avec l’extension du Chrome Web Store.',
+    finPC: 'M’envoyer le lien sur l’ordinateur', finPCNota: 'L’extension s’installe sur ordinateur. Ouvre le lien là-bas et crée ton groupe.', finPCMensaje: 'Pour créer mon groupe Ome.tv avec SquadMeet, depuis l’ordinateur :', finMovil: 'L’utiliser sur ce téléphone', esperaCrea: 'Crée ton propre groupe',
+    finPedir: 'Demander un nouveau lien à mon ami', finPedirMensaje: 'Tu ouvres un autre groupe sur SquadMeet ? Envoie-moi le lien.',
+  },
+  pt: {
+    titulo: 'Convidaram-te para um grupo',
+    entradilla: 'Vais entrar no Ome.tv com o teu amigo. A tua câmara aparece ao lado da dele e veem os dois a outra pessoa.',
+    tuNombre: 'O teu nome', opcional: '(opcional)', comoTeVera: 'Como o teu amigo te vai ver',
+    unirme: 'Entrar', abriendo: 'A abrir a câmara…',
+    notaInicio: 'Usa auscultadores para não haver eco. Não é preciso instalar nada.',
+    conectandoAmigo: 'A ligar ao teu amigo…', conectando: 'A ligar…',
+    activarSonido: 'Toca para ativar o som',
+    controles: 'Controlos', microfono: 'Microfone', camara: 'Câmara', girar: 'Mudar de câmara', salir: 'Sair', invertir: 'Inverter a imagem',
+    silenciarMic: 'Desligar o microfone', activarMic: 'Ligar o microfone',
+    apagarCam: 'Desligar a câmara', encenderCam: 'Ligar a câmara', salirGrupo: 'Sair do grupo',
+    volver: 'Voltar a entrar',
+    enlaceMal: 'Este link não funciona', enlaceMalTexto: 'Pede ao teu amigo que to envie outra vez.',
+    sinPermiso: 'Tens de permitir a câmara e o microfone. Vê as definições do navegador e tenta de novo.',
+    sinCamara: 'Não foi possível abrir a câmara. Fecha-a nas outras apps e tenta de novo.',
+    cortado: 'A ligação caiu. A ligar de novo…',
+    sacado: 'Retiraram-te do grupo',
+    cerrado: 'O grupo terminou',
+    desconectado: 'O teu amigo desligou-se. À espera que volte…',
+    reintentando: 'Não foi possível ligar. A tentar de novo…',
+    sigueConTurn: 'Não conseguimos ligar ao teu amigo. Continuamos a tentar…',
+    sigueSinTurn: 'A tua rede não deixa ligar ao teu amigo. Se estás com dados móveis, tenta com Wi-Fi. Continuamos a tentar…',
+    noAbierto: 'O teu amigo ainda não abriu o grupo. À espera…',
+    lleno: 'O grupo está cheio', llenoTexto: 'Já não cabe mais ninguém no grupo. Se alguém sair, volta a entrar.',
+    agotado: 'O tempo grátis do teu amigo acabou',
+    pausa: 'O tempo grátis do teu amigo acabou. Espera aqui: se ele ganhar mais 30 minutos ou aderir ao Pro, voltas ao grupo automaticamente.', pausaPro: 'O tempo grátis do teu amigo acabou por hoje. Espera aqui: se ele aderir ao Pro, voltas ao grupo automaticamente.', pausaLarga: 'Se ele conseguir mais tempo, este mesmo link volta a funcionar. Também podes criar tu o grupo.',
+    ultimoMinuto: 'O teu amigo tem 1 minuto grátis hoje.',
+    sinImagen: 'Com a câmara desligada não apareces na imagem. Continuam a ouvir-te.',
+    clip: 'Gravar um clip de 30 s', clipParar: 'Parar o clip', clipGraba: (n) => (n ? `${n} está a gravar um clip` : 'A gravar um clip'),
+    clipGuardado: 'Clip guardado', clipMal: 'Não foi possível gravar o clip.', clipsHoy: 'Os vossos clips de hoje', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver o clip', clipGuardar: 'Guardar', clipBorrar: 'Apagar o clip',
+    clipNota: 'Guarda-os antes de fechares esta página. Se os publicares, pede autorização ao desconhecido e aos teus amigos.', clipNoLlego: 'O vídeo não chegou.',
+    clipLuego: 'O vídeo chega no fim da chamada, para ela não ficar aos soluços.',
+    clipSales: 'Se abrires o TikTok agora, a tua câmara para. O clip espera por ti aqui no fim.', clipArrastra: 'Vídeo transferido. Arrasta-o para a página do TikTok que se abriu.',
+    chat: 'Chat do grupo', escribir: 'Escreve ao grupo…', enviar: 'Enviar', cerrar: 'Fechar', tu: 'Tu', votar: 'Pedir o seguinte',
+    sinGiro: 'Não foi possível mudar de câmara.',
+    fuera: 'Saíste do grupo', finVuelve: 'Voltas a entrar?', finVuelveTexto: 'O link funciona enquanto o teu amigo tiver o grupo aberto.',
+    finCreas: 'Tu crias o grupo', finAmigo: 'Amigo', finTu: 'Tu',
+    finCrea: (n) => (n ? `${n}, cria o teu grupo` : 'Cria o teu grupo'), finCreaTexto: 'Faltam-te 3 amigos. Convida-os com um link: 45 minutos grátis por dia.',
+    finSigue: 'Continuam? Cria o teu grupo', finSigueTexto: 'Tu também tens 45 minutos grátis por dia. Envia o teu link e continuem.',
+    finBoton: 'Criar o meu grupo', finNota: 'Grátis, com a extensão da Chrome Web Store.',
+    finPC: 'Enviar-me o link para o computador', finPCNota: 'A extensão instala-se no computador. Abre lá o link e cria o teu grupo.', finPCMensaje: 'Para criar o meu grupo no Ome.tv com o SquadMeet, no computador:', finMovil: 'Usar neste telemóvel', esperaCrea: 'Cria o teu próprio grupo',
+    finPedir: 'Pedir outro link ao meu amigo', finPedirMensaje: 'Abres outro grupo no SquadMeet? Manda-me o link.',
+  },
+  ro: {
+    titulo: 'Ai fost invitat într-un grup',
+    entradilla: 'Intri pe Ome.tv cu prietenul tău. Camera ta apare lângă a lui și vedeți împreună cealaltă persoană.',
+    tuNombre: 'Numele tău', opcional: '(opțional)', comoTeVera: 'Așa te va vedea prietenul tău',
+    unirme: 'Intră', abriendo: 'Se deschide camera…',
+    notaInicio: 'Folosește căști ca să nu se audă ecou. Nu trebuie să instalezi nimic.',
+    conectandoAmigo: 'Ne conectăm la prietenul tău…', conectando: 'Se conectează…',
+    activarSonido: 'Atinge ca să pornești sunetul',
+    controles: 'Comenzi', microfono: 'Microfon', camara: 'Cameră', girar: 'Schimbă camera', salir: 'Ieși', invertir: 'Inversează imaginea',
+    silenciarMic: 'Oprește microfonul', activarMic: 'Pornește microfonul',
+    apagarCam: 'Oprește camera', encenderCam: 'Pornește camera', salirGrupo: 'Ieși din grup',
+    volver: 'Intră din nou',
+    enlaceMal: 'Linkul nu funcționează', enlaceMalTexto: 'Cere-i prietenului tău să ți-l trimită din nou.',
+    sinPermiso: 'Trebuie să permiți accesul la cameră și la microfon. Verifică setările browserului și încearcă din nou.',
+    sinCamara: 'Camera nu a putut fi deschisă. Închide-o în celelalte aplicații și încearcă din nou.',
+    cortado: 'Conexiunea s-a întrerupt. Se reconectează…',
+    sacado: 'Ai fost scos din grup',
+    cerrado: 'Grupul s-a închis',
+    desconectado: 'Prietenul tău s-a deconectat. Așteptăm să revină…',
+    reintentando: 'Conectarea nu a reușit. Încercăm din nou…',
+    sigueConTurn: 'Nu reușim să ne conectăm la prietenul tău. Încercăm în continuare…',
+    sigueSinTurn: 'Rețeaua ta nu permite conectarea la prietenul tău. Dacă ești pe date mobile, încearcă pe Wi-Fi. Încercăm în continuare…',
+    noAbierto: 'Prietenul tău nu a deschis încă grupul. Așteptăm…',
+    lleno: 'Grupul este plin', llenoTexto: 'Nu mai este loc în grup. Dacă iese cineva, intră din nou.',
+    agotado: 'Timpul gratuit al prietenului tău s-a terminat',
+    pausa: 'Timpul gratuit al prietenului tău s-a terminat. Așteaptă aici: dacă primește încă 30 de minute sau trece la Pro, revii automat în grup.', pausaPro: 'Timpul gratuit de azi al prietenului tău s-a terminat. Așteaptă aici: dacă trece la Pro, revii automat în grup.', pausaLarga: 'Dacă primește mai mult timp, același link funcționează din nou. Poți crea și tu grupul.',
+    ultimoMinuto: 'Prietenul tău mai are 1 minut gratuit azi.',
+    sinImagen: 'Cu camera oprită nu apari în imagine. Ceilalți te aud în continuare.',
+    clip: 'Înregistrează un clip de 30 s', clipParar: 'Oprește clipul', clipGraba: (n) => (n ? `${n} înregistrează un clip` : 'Se înregistrează un clip'),
+    clipGuardado: 'Clip salvat', clipMal: 'Clipul nu a putut fi înregistrat.', clipsHoy: 'Clipurile voastre de azi', clipNum: (n) => `Clip ${n}`, clipVer: 'Vezi clipul', clipGuardar: 'Salvează', clipBorrar: 'Șterge clipul',
+    clipNota: 'Salvează-le înainte să închizi pagina. Dacă le publici, cere acordul necunoscutului și al prietenilor tăi.', clipNoLlego: 'Videoclipul nu a ajuns.',
+    clipLuego: 'Primești videoclipul la finalul apelului, ca apelul să rămână fluid.',
+    clipSales: 'Dacă deschizi TikTok acum, camera ta se oprește. Clipul te așteaptă aici la final.', clipArrastra: 'Video descărcat. Trage-l pe pagina TikTok care s-a deschis.',
+    chat: 'Chatul grupului', escribir: 'Scrie grupului…', enviar: 'Trimite', cerrar: 'Închide', tu: 'Tu', votar: 'Cere următorul',
+    sinGiro: 'Camera nu a putut fi schimbată.',
+    fuera: 'Ai ieșit din grup', finVuelve: 'Intri din nou?', finVuelveTexto: 'Linkul funcționează cât timp prietenul tău ține grupul deschis.',
+    finCreas: 'Tu creezi grupul', finAmigo: 'Prieten', finTu: 'Tu',
+    finCrea: (n) => (n ? `${n}, creează grupul tău` : 'Creează grupul tău'), finCreaTexto: 'Mai ai 3 locuri libere. Invită prieteni cu un link: 45 de minute gratuite pe zi.',
+    finSigue: 'Continuați? Creează grupul tău', finSigueTexto: 'Și tu ai 45 de minute gratuite pe zi. Trimite linkul tău și continuați.',
+    finBoton: 'Creează grupul meu', finNota: 'Gratuit, cu extensia din Chrome Web Store.',
+    finPC: 'Trimite-mi linkul pe computer', finPCNota: 'Extensia se instalează pe computer. Deschide linkul acolo și creează grupul tău.', finPCMensaje: 'Ca să creez grupul meu pe Ome.tv cu SquadMeet, de pe computer:', finMovil: 'Folosește pe acest telefon', esperaCrea: 'Creează propriul tău grup',
+    finPedir: 'Cere-i prietenului un link nou', finPedirMensaje: 'Deschizi alt grup pe SquadMeet? Trimite-mi linkul.',
   },
 }[IDIOMA];
 document.documentElement.lang = IDIOMA;
@@ -162,6 +293,8 @@ function estado(texto) {
   if (texto && pausaHasta) texto = textoPausa;
   $('estado').hidden = !texto;
   if (texto) $('estado-texto').textContent = texto;
+  // Mientras se espera a que el anfitrión abra o vuelva, una línea para crear el propio. Durante la conversación, nada.
+  if ($('espera')) $('espera').hidden = !texto || ![T.noAbierto, T.desconectado, T.pausa, T.pausaPro].includes(texto);
 }
 // Qué se ofrece según cómo acaba. Si el grupo sigue abierto, volver a entrar es lo primero; si ya no existe, su
 // enlace no vale: que cree el suyo o pida otro. «abajo» es el enlace pequeño del final.
@@ -192,15 +325,12 @@ function fin(caso) {
   $('fin-grupo').hidden = !crea || clips.length > 0;
   $('fin-enlace').hidden = !crea && !vuelve;
   $('fin-enlace').className = crea ? 'boton primario' : 'boton';
-  $('fin-cuenta').hidden = !crea || conCuenta();
+  if ($('fin-nota')) $('fin-nota').hidden = $('fin-enlace').hidden || !(enMovil || conTienda);
+  if ($('fin-movil')) $('fin-movil').hidden = $('fin-enlace').hidden || !enMovil;
   $('reintentar').hidden = abajo !== 'volver';
   $('reintentar').className = vuelve ? 'boton primario' : 'fin-volver';
   $('fin-pedir').hidden = abajo !== 'pedir';
   mostrar('fin');
-}
-// Quien ya está en su cuenta en este navegador (lo apunta web.js) no ve «Crear cuenta».
-function conCuenta() {
-  try { return !!(JSON.parse(localStorage.getItem('squadmeet:cuenta') || '{}').cuenta && localStorage.getItem('squadmeet:correo')); } catch { return false; }
 }
 const orientacion = () => (innerWidth > innerHeight ? 'h' : 'v');
 const enviar = (msg) => { try { if (intento && intento.control.readyState === 'open') intento.control.send(JSON.stringify(msg)); } catch {} };
@@ -485,10 +615,23 @@ $('b-salir').onclick = () => {
 $('reintentar').onclick = () => location.reload();
 const enMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const conTienda = !enMovil && /Chrome\//.test(navigator.userAgent);
-$('fin-enlace').textContent = conTienda ? T.finExtension : T.finBoton;
-$('fin-enlace').href = conTienda ? 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji'
-  : enMovil ? (IDIOMA === 'es' ? '/favorito/' : '/en/bookmark/') : (IDIOMA === 'es' ? '/#instalar' : '/en/#install');
-$('fin-cuenta').href = IDIOMA === 'es' ? '/cuenta/' : '/en/account/';
+// En el ordenador, a la tienda (o a cómo instalarla, sin Chrome). En el móvil no se puede instalar: primero, mandarse el
+// enlace al ordenador; debajo, la guía del móvil.
+const PORTADA = IDIOMA === 'es' ? '/' : `/${IDIOMA}/`, GUIA = { es: '/favorito/', en: '/en/bookmark/', fr: '/fr/favori/', pt: '/pt/favorito/', ro: '/ro/marcaj/' }[IDIOMA];
+const TIENDA = 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji';
+$('fin-enlace').textContent = enMovil ? T.finPC : T.finBoton;
+if ($('fin-nota')) $('fin-nota').textContent = enMovil ? T.finPCNota : T.finNota; // en la página vieja (caché de 10 min) no están
+$('fin-enlace').href = conTienda ? TIENDA : PORTADA + (IDIOMA === 'es' ? '#instalar' : '#install');
+if ($('fin-movil')) $('fin-movil').href = GUIA;
+if ($('espera')) $('espera').href = conTienda ? TIENDA : enMovil ? GUIA : $('fin-enlace').href;
+for (const id of enMovil ? ['fin-movil', 'espera'] : ['fin-enlace', 'espera']) if ($(id)) $(id).addEventListener('click', () => medir('invitado-instala', true));
+if (enMovil) $('fin-enlace').onclick = async (e) => {
+  e.preventDefault();
+  medir('invitado-envia');
+  const url = 'https://squadmeet.app' + PORTADA;
+  if (navigator.share) { try { await navigator.share({ text: T.finPCMensaje, url }); return; } catch (x) { if (x && x.name === 'AbortError') return; } }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${T.finPCMensaje} ${url}`)}`, '_blank', 'noopener');
+};
 $('fin-pedir').onclick = async () => {
   if (enMovil && navigator.share) { try { await navigator.share({ text: T.finPedirMensaje }); } catch {} return; }
   window.open(`https://wa.me/?text=${encodeURIComponent(T.finPedirMensaje)}`, '_blank', 'noopener');
