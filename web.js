@@ -405,6 +405,13 @@
           <div class="tabla"><table><thead><tr><th scope="col">Abrieron el pago</th><th scope="col">Pagaron</th><th scope="col">%</th></tr></thead>
           <tbody><tr><td>${total('pago-abierto')}</td><td>${total('pago-hecho')}</td><td>${total('pago-abierto') ? (100 * total('pago-hecho') / total('pago-abierto')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
         </section>
+        <section class="caja-cuenta" data-tiempo>
+          <h2>Tiempo gratis</h2>
+          <p>Últimos 30 días, desde el 30/12. Anfitriones sin Pro; cada navegador cuenta una vez al día.</p>
+          <div class="tabla"><table><thead><tr><th scope="col">Con amigos</th><th scope="col">Sin tiempo</th><th scope="col">%</th></tr></thead>
+          <tbody><tr><td>${total('gratis')}</td><td>${total('limite')}</td><td>${total('gratis') ? (100 * total('limite') / total('gratis')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
+          <p class="consejo">${total('extra')} ganaron los 30 minutos extra y ${total('limite-extra')} también los agotaron.</p>
+        </section>
         <section class="caja-cuenta" data-viral>
           <h2>Clips y amigos</h2>
           <p>Últimos 30 días, desde el 29/12. En los clips, cada navegador cuenta una vez al día.</p>
