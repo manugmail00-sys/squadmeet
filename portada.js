@@ -111,4 +111,17 @@
     cada = setInterval(pintar, 5000);
     pintar();
   }
+
+  // Última hora de la oferta (los cinco idiomas): barra fija con el reloj y luces que se apagan (ultima-hora.js). Solo se
+  // descarga entonces; si la página ya estaba abierta, al llegar la hora.
+  const FIN_OFERTA = Date.parse('2026-12-31T23:59:59+01:00'), falta = FIN_OFERTA - Date.now();
+  if (falta > 0 && falta < 864e5) {
+    setTimeout(() => {
+      const s = document.createElement('script');
+      s.src = '/ultima-hora.js?v=7486695d65';
+      s.dataset.fin = FIN_OFERTA;
+      if (falta > 3600e3) s.dataset.vivo = '1';
+      document.body.append(s);
+    }, Math.max(0, falta - 3600e3));
+  }
 })();
