@@ -461,7 +461,14 @@ async function conectar() {
   }
   const nombre = $('nombre').value.replace(/\s+/g, ' ').trim().slice(0, 20);
   cartero.enviar('OFFER', anfitrion, paquete.sdp(pc.localDescription, cid, { app: 'squadmeet', v: 1, nombre, orientacion: orientacion(), idioma: IDIOMA, espejo, calma }), via);
-  yo.plazo = setTimeout(() => { if (intento === yo && !yo.conectado) volverAProbar(0, sinConexion(yo)); }, 30000);
+  // Por la reserva teniendo abierto el nuestro (allí no estaba el anfitrión): si no contesta pronto se vuelve al nuestro, que
+  // puede haber abierto entretanto. Antes se quedaba en la reserva y, tras la pausa por tiempo, el amigo no volvía.
+  const tanteo = via > 0 && cartero.estados[0] === 'abierto';
+  yo.plazo = setTimeout(() => {
+    if (intento !== yo || yo.conectado) return;
+    sinAnfitrion.clear();
+    volverAProbar(0, tanteo ? T.noAbierto : sinConexion(yo));
+  }, tanteo ? 6000 : 30000);
 }
 
 // Tras dos intentos fallidos, lo más probable es la red (datos móviles sin servidor TURN).

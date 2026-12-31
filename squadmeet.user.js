@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         SquadMeet
-// @version      1.7.0.12
+// @version      1.7.5
 // @description  Ome.tv con hasta 3 amigos a la vez · Ome.tv with up to 3 friends at once
 // @namespace    https://squadmeet.app/
 // @homepageURL  https://squadmeet.app/
@@ -15,7 +15,7 @@
 // @downloadURL  https://squadmeet.app/squadmeet.user.js
 // ==/UserScript==
 
-/* SquadMeet 1.7.0 · https://squadmeet.app/ */
+/* SquadMeet 1.7.5 · https://squadmeet.app/ */
 (function () {
 'use strict';
 // SquadMeet — señalización compartida por el anfitrión (squad.js) y los invitados (unirse/).
@@ -256,14 +256,21 @@ function iniciarSquad() {
   // En la extensión hay un puente (puente.js) que comparte este navegador con squadmeet.app: lo que se
   // pague en la web vale aquí sin hacer nada. En el favorito y el userscript no lo hay.
   const EN_EXTENSION = '__EXTENSION__' === 'si';
-  const VERSION = '1.7.0';
+  // La de Chrome Web Store: solo ahí se puede escribir una reseña.
+  const DE_TIENDA = '__TIENDA__' === 'si';
+  const VERSION = '1.7.5';
   const MAX_GRATIS = 3, MAX_PRO = 5;  // amigos por grupo: gratis y con Pro
   const API = 'https://senal.squadmeet.app/api/';
   // «Continuar con Google» (solo con la extensión: el inicio de sesión acaba en squadmeet.app y el puente
   // lo trae aquí). Sale si al construir hay Google configurado.
-  const GOOGLE = '' === 'si';
+  const GOOGLE = 'si' === 'si';
   const FPS = 24;
   const FPS_VISOR = 24;
+  // El ritmo lo marca solo nuestro reloj. Si la captura del lienzo (o el tope del envío) va a los mismos
+  // fps que el dibujo, son dos relojes parecidos que chocan: el fotograma que llega un poco antes de
+  // tiempo se tira. Medido: de 24 dibujados salían 20, y a destiempo. Por eso van con margen.
+  const FPS_CAPTURA = 60;
+  const MARGEN_FPS = 1.5;
   const KBPS_VISOR = 2500;
   const CLAVE_GRUPO = 'squadmeet:grupo';
   const CLAVE_POS = 'squadmeet:pos';
@@ -276,6 +283,7 @@ function iniciarSquad() {
   // a que conectéis…») va en el idioma del suyo, que nos dice al entrar.
   const TEXTOS = {
     es: {
+      pausaTitulo: 'SquadMeet está en pausa', pausaTexto: 'Hay un problema con Ome.tv y lo estamos arreglando. Ahora no se pueden crear grupos. Puedes seguir en Ome.tv con tu cámara, como siempre.', pausaMes: 'Tu mensualidad no pierde nada: te regalaremos los días de pausa.', pausaSiempre: 'Tu Pro para siempre sigue siendo tuyo.', pausaNota: '¿Te hemos avisado de que ya funciona? Reinicia el navegador para tener la última versión.', avisameVuelta: 'Avísame cuando vuelva', avisameHecho: (c) => `Te escribiremos a <b>${c}</b> cuando vuelva.`, avisame: 'Avísame si SquadMeet deja de funcionar', sinClave: 'No hay clave: entrarás en SquadMeet con el correo que uses aquí.', sinClaveCon: (c) => `No hay clave: entra en SquadMeet con <b>${c}</b> donde quieras usarlo.`,
       esperando: 'Cuando tu amigo pulse Iniciar, aquí saldrá la otra persona',
       buscando: 'Buscando a alguien…',
       anfitrion: 'Anfitrión',
@@ -358,11 +366,11 @@ function iniciarSquad() {
       agotadoTextoPausa: 'Tu grupo está en pausa. Invita a alguien, gana 30 minutos y sigue con los mismos amigos, o hazte Pro. Mañana tienes otros 45 minutos.',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
       ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 5,99 €', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '2,49 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
-      proSiempre: '5,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
+      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
       correoEtiqueta: 'Tu correo (será tu cuenta: úsalo también al pagar)', correoPlaceholder: 'tucorreo@ejemplo.com',
-      pagarasCon: (c) => `Pagarás con tu cuenta, <b>${c}</b>.`, entraParaComprar: 'Elige un plan: primero entrarás en tu cuenta (sin contraseñas) y Pro irá con ella.',
+      pagarasCon: (c) => `Pagarás con tu cuenta, <b>${c}</b>.`, entraParaComprar: 'Escribe tu correo y elige un plan. Será tu cuenta, sin contraseña: con él entrarás desde otros navegadores.',
       esperandoTitulo: 'Completa el pago en Whop',
       esperandoTexto: (c) => `Termina el pago en la ventana de Whop. En cuanto acabe, Pro se activa solo aquí, en tu cuenta <b>${c}</b>. No cierres ome.tv.`,
       reabrirPago: 'Abrir el pago otra vez',
@@ -387,8 +395,10 @@ function iniciarSquad() {
       },
       chat: 'Chat del grupo', escribir: 'Escribe al grupo…', enviar: 'Enviar', chatVacio: 'Solo lo veis vosotros.',
       votos: (n, total) => `${n} de ${total} quieren pasar al siguiente`, sinVotos: 'Nadie ha pedido pasar al siguiente',
+      valoraTexto: '¿Qué te parece SquadMeet? Tu opinión ayuda a otros a decidirse.', valoraSi: 'Escribir una reseña', valoraNo: 'Ahora no',
     },
     en: {
+      pausaTitulo: 'SquadMeet is paused', pausaTexto: 'There’s a problem with Ome.tv and we’re fixing it. You can’t create groups right now. You can keep using Ome.tv with your own camera, as usual.', pausaMes: 'You won’t lose any of your month: we’ll give you the paused days for free.', pausaSiempre: 'Your Pro forever stays yours.', pausaNota: 'Did we tell you it’s working again? Restart your browser to get the latest version.', avisameVuelta: 'Tell me when it’s back', avisameHecho: (c) => `We’ll email <b>${c}</b> when it’s back.`, avisame: 'Email me if SquadMeet stops working', sinClave: 'There’s no key: you’ll sign in to SquadMeet with the email you use here.', sinClaveCon: (c) => `There’s no key: sign in to SquadMeet with <b>${c}</b> wherever you want to use it.`,
       esperando: 'When your friend presses Start, the other person will show up here',
       buscando: 'Looking for someone…',
       anfitrion: 'Host',
@@ -471,11 +481,11 @@ function iniciarSquad() {
       agotadoTextoPausa: 'Your group is paused. Invite someone, get 30 minutes and carry on with the same friends, or go Pro. Tomorrow you get another 45 minutes.',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
       ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €5.99 on January 1', ofertaComprar: 'Buy for €4.99', ofertaMes: '€2.49 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
-      proSiempre: '€5.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
+      proSiempre: '€4.99', proSiempreEnero: '€5.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
       correoEtiqueta: 'Your email (it becomes your account: pay with it too)', correoPlaceholder: 'you@example.com',
-      pagarasCon: (c) => `You’ll pay with your account, <b>${c}</b>.`, entraParaComprar: 'Pick a plan: you’ll sign in to your account first (no passwords) and Pro goes with it.',
+      pagarasCon: (c) => `You’ll pay with your account, <b>${c}</b>.`, entraParaComprar: 'Type your email and pick a plan. It becomes your account, no password: you’ll use it to sign in on other browsers.',
       esperandoTitulo: 'Finish paying on Whop',
       esperandoTexto: (c) => `Finish the payment in the Whop window. As soon as it’s done, Pro turns on here by itself, in your account <b>${c}</b>. Don’t close ome.tv.`,
       reabrirPago: 'Open the payment again',
@@ -500,10 +510,357 @@ function iniciarSquad() {
       },
       chat: 'Group chat', escribir: 'Write to the group…', enviar: 'Send', chatVacio: 'Only you can see it.',
       votos: (n, total) => `${n} of ${total} want to skip to the next one`, sinVotos: 'No one has asked to skip yet',
+      valoraTexto: 'What do you think of SquadMeet? Your review helps others decide.', valoraSi: 'Write a review', valoraNo: 'Not now',
+    },
+    fr: {
+      pausaTitulo: 'SquadMeet est en pause', pausaTexto: 'Il y a un problème avec Ome.tv et nous le corrigeons. Impossible de créer un groupe pour l’instant. Tu peux continuer sur Ome.tv avec ta caméra, comme d’habitude.', pausaMes: 'Tu ne perds rien de ton mois : nous t’offrirons les jours de pause.', pausaSiempre: 'Ton Pro à vie reste à toi.', pausaNota: 'On t’a prévenu que ça remarche ? Redémarre ton navigateur pour avoir la dernière version.', avisameVuelta: 'Préviens-moi au retour', avisameHecho: (c) => `Nous écrirons à <b>${c}</b> dès son retour.`, avisame: 'Préviens-moi si SquadMeet ne marche plus', sinClave: 'Il n’y a pas de clé : tu te connecteras à SquadMeet avec l’e-mail utilisé ici.', sinClaveCon: (c) => `Il n’y a pas de clé : connecte-toi à SquadMeet avec <b>${c}</b> là où tu veux l’utiliser.`,
+      esperando: 'Quand ton ami appuiera sur Démarrer, l’autre personne apparaîtra ici',
+      buscando: 'Recherche de quelqu’un…',
+      anfitrion: 'Hôte',
+      amigo: (i) => `Ami ${i}`,
+      tuAmigo: 'Ton ami',
+      yaHablabas: 'Tu parlais déjà avec quelqu’un : appuie sur « Suivant » dans Ome.tv pour que la prochaine personne vous voie tous.',
+      sinPermiso: 'Ome.tv n’a pas accès à la caméra et au micro. Autorise-les pour ce site dans les réglages du navigateur, puis appuie de nouveau sur le bouton.',
+      sinCamara: 'Impossible d’ouvrir la caméra. Ferme-la dans les autres applis et réessaie.',
+      falloConTurn: (n) => `${n} n’a pas pu se connecter. Dis-lui de fermer la page et de rouvrir le lien.`,
+      falloSinTurn: (n) => `${n} n’a pas pu se connecter : vos réseaux bloquent la connexion directe (fréquent en données mobiles). Dis-lui d’essayer en Wi-Fi.`,
+      seUne: (n) => `${n} a rejoint le groupe`,
+      sacado: (n) => `Tu as retiré ${n}`,
+      sale: (n) => `${n} est parti`,
+      abrir: 'Ouvrir SquadMeet',
+      presentacion: (n) => `Va sur Ome.tv avec jusqu’à ${n} amis à la fois. Ils n’ont qu’un lien à ouvrir.`,
+      escritorio: 'Sur téléphone, Ome.tv ne permet de discuter que dans la version ordinateur. Active-la et appuie de nouveau sur SquadMeet :',
+      escritorioSafari: 'iPhone : touche aA (ou ⋯) → « Version pour ordinateur », le bouton (pas les réglages). ome.tv s’ouvrira.',
+      escritorioChrome: 'Android : menu ⋮ → « Version pour ordinateur ».',
+      recordarEscritorio: 'Pour que Safari garde la version ordinateur : aA (ou ⋯) → « Réglages du site web » → « Version pour ordinateur ».',
+      loginSafari: 'Connecte-toi avec Facebook : avec Google, Safari reste bloqué au chargement. Pas de Facebook ? Dans Réglages → Apps → Safari, désactive « Empêcher le suivi sur plusieurs domaines » et « Bloquer les pop-up », puis recharge la page.',
+      favoritoListo: '✓ Le favori fonctionne.',
+      favoritoSiguiente: 'Ouvre maintenant ome.tv en version ordinateur et touche-le là-bas.',
+      abrirOme: 'Ouvrir ome.tv',
+      preparando: 'Préparation de la caméra…',
+      reanudar: 'Reprendre le groupe',
+      crearNuevo: 'En créer un nouveau',
+      crear: 'Créer un groupe',
+      tu: 'Toi',
+      silenciado: 'Micro coupé',
+      enGrupo: 'Dans le groupe',
+      camaraApagada: 'Caméra coupée',
+      reconectando: 'Reconnexion…',
+      entrando: 'Connexion…',
+      confirmarSacar: (n) => `Confirmer : retirer ${n}`,
+      sacar: 'Retirer',
+      sacarA: (n) => `Retirer ${n} du groupe`,
+      sacarTitulo: 'Retirer du groupe',
+      silenciar: 'Couper le micro',
+      quitarSilencio: 'Rétablir le micro',
+      silenciarA: (n) => `Couper le micro de ${n}`,
+      quitarSilencioA: (n) => `Rétablir le micro de ${n}`,
+      huecos: (n) => (n === 1 ? '1 place libre' : `${n} places libres`),
+      hueco: 'Place libre',
+      enlace: 'Lien pour tes amis',
+      conectando: 'Connexion…',
+      enlaceGrupo: 'Lien du groupe',
+      copiarEnlace: 'Copier le lien',
+      copiar: 'Copier',
+      compartirEnlace: 'Partager le lien',
+      compartir: 'Partager',
+      volumen: 'Volume de tes amis',
+      seguro: 'Sûr ? Appuie encore',
+      terminar: 'Terminer le groupe',
+      minimizar: 'Réduire',
+      invertir: 'Inverser ton image',
+      auriculares: 'Mettez des écouteurs pour éviter l’écho.',
+      empezarMovil: 'C’est prêt : réduis ce panneau (–) et appuie sur Démarrer dans Ome.tv.',
+      empezarPc: 'C’est prêt : appuie sur Démarrer dans Ome.tv. Mettez des écouteurs pour éviter l’écho.',
+      cuandoMovil: 'Quand ils seront là, réduis ce panneau (–) et appuie sur Démarrer dans Ome.tv.',
+      cuandoPc: 'Quand ils seront là, appuie sur Démarrer dans Ome.tv : l’inconnu vous verra tous.',
+      invitacionTitulo: 'Rejoins mon groupe',
+      invitacionTexto: 'Viens avec moi sur Ome.tv :',
+      ruta: 'join', precios: 'fr/#pricing',
+      hazPro: 'Passer à Pro',
+      tiempoHoy: 'Temps gratuit aujourd’hui',
+      ganar30: '+30 min : invite sur WhatsApp', gana30: '+30 min gratuites si tu invites quelqu’un :',
+      invitarPor: (red) => `Inviter sur ${red}`, copiarMensaje: 'Copier le message', otraApp: 'Inviter avec une autre appli',
+      mensajeCopiado: 'Message copié. Colle-le où tu veux.', pegaInstagram: 'Message copié. Colle-le dans une discussion Instagram.', pegaMessenger: 'Message copié. Colle-le dans une discussion Messenger.', copiar1: 'Copier', otra1: 'Autre',
+      mensajeInvitar: 'Essaie SquadMeet : tu vas sur Ome.tv avec tes amis, tous dans la même image.',
+      ultimoMinuto: 'Il reste 1 minute gratuite aujourd’hui.',
+      clip: 'Enregistrer un clip de 30 s', clipParar: 'Arrêter', clipGraba: (n) => `${n} enregistre un clip`, clipGuardado: 'Clip enregistré', clipMal: 'Le clip n’a pas pu être enregistré.',
+      clipEnviando: 'Envoi des clips à tes amis. Ne ferme pas encore cette page.',
+      clipsHoy: 'Vos clips du jour', clipNum: (n) => `Clip ${n}`, clipVer: 'Voir le clip', clipGuardar: 'Enregistrer', clipBorrar: 'Supprimer le clip', cerrar1: 'Fermer',
+      clipNota: 'Enregistre-les avant de fermer cette page. Si tu les publies, demande d’abord à l’inconnu et à tes amis.',
+      clipSales: 'Si tu ouvres TikTok maintenant, ta caméra s’arrête. Le clip t’attendra ici à la fin.', clipArrastra: 'Vidéo téléchargée. Fais-la glisser sur la page TikTok qui vient de s’ouvrir.',
+      escritorioTitulo: 'Pour qu’Ome.tv s’ouvre toujours ainsi', hecho1: 'C’est fait',
+      acabaConversacion: 'Ton temps gratuit du jour est écoulé. Terminez cette conversation : au passage à la suivante, le groupe se met en pause.',
+      agotadoTitulo: 'Ton temps gratuit du jour est écoulé',
+      agotadoTexto: 'Demain, tu auras 45 minutes de plus. Pour continuer maintenant, passe à Pro :',
+      agotadoTextoPausa: 'Ton groupe est en pause. Invite quelqu’un, gagne 30 minutes et continue avec les mêmes amis, ou passe à Pro. Demain, tu auras 45 minutes de plus.',
+      agotadoTextoExtra: 'Demain, tu auras 45 minutes de plus. Pour continuer maintenant, invite quelqu’un et gagne 30 minutes, ou passe à Pro :',
+      ofertaLema: 'Prix de Noël', ofertaSube: 'Passe à 5,99 € le 1er janvier', ofertaComprar: 'Acheter pour 4,99 €', ofertaMes: '2,49 € par mois', ofertaUnidades: [['jour', 'jours'], ['heure', 'heures'], ['min', 'min']],
+      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'pour toujours', proMensual: '2,49 €', proMensualSub: 'par mois',
+      ventajasPro: ['Sans limite de temps', 'Jusqu’à 5 amis dans le groupe', 'HD pour tes amis', 'Chat du groupe et votes'],
+      cancelar: 'Annuler',
+      correoEtiqueta: 'Ton e-mail (ce sera ton compte : utilise-le aussi pour payer)', correoPlaceholder: 'toi@exemple.com',
+      pagarasCon: (c) => `Tu paieras avec ton compte, <b>${c}</b>.`, entraParaComprar: 'Écris ton e-mail et choisis une formule. Ce sera ton compte, sans mot de passe : il te servira à te connecter sur d’autres navigateurs.',
+      esperandoTitulo: 'Termine le paiement sur Whop',
+      esperandoTexto: (c) => `Termine le paiement dans la fenêtre Whop. Dès que c’est fait, Pro s’active ici tout seul, sur ton compte <b>${c}</b>. Ne ferme pas ome.tv.`,
+      reabrirPago: 'Rouvrir le paiement',
+      otroCorreo: 'Changer d’e-mail', yaPro: 'Tu es Pro !',
+      bienvenidaTexto: 'Pro est activé sur ton compte. Tu as maintenant :', empezar: 'C’est parti',
+      bienvenidaNota: (c) => `Ton compte est ${c}. Sur un autre navigateur ou sur ton téléphone, appuie sur « Se connecter » et écris cet e-mail.`,
+      entrar: 'Se connecter', yaTienesCuenta: 'Déjà un compte ? Se connecter', entrarTitulo: 'Connecte-toi à ton compte',
+      entrarTexto: 'Sans mot de passe : on t’envoie un code à 6 chiffres. Si ton compte a Pro, il s’active ici.',
+      google: 'Continuer avec Google', oCorreo: 'ou avec ton e-mail', mandarCodigo: 'M’envoyer un code', mandando: 'Envoi…',
+      codigoTitulo: 'Regarde tes e-mails', codigoTexto: (c) => `Écris le code à 6 chiffres envoyé à <b>${c}</b>.`,
+      codigoNota: 'Rien reçu ? Regarde dans les spams.', reenviar: 'Renvoyer le code', entrarBoton: 'Se connecter', comprobandoCodigo: 'Vérification…',
+      hasEntrado: 'Tu es connecté', miCuenta: 'Mon compte', salir: 'Se déconnecter', cuentaRuta: 'en/account/',
+      proActivo: (p, fin, renueva) => (p !== 'mensual' ? 'Pro pour toujours' : `${renueva ? 'Pro mensuel · prochain paiement le' : 'Pro jusqu’au'} ${new Date(fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}${renueva ? '' : ' (sans renouvellement)'}`),
+      gestionar: 'Gérer ou résilier', volverSuscribir: 'Me réabonner', mensualNota: 'Se renouvelle chaque mois. Tu résilies quand tu veux.',
+      errores: {
+        correo: 'Vérifie ton adresse e-mail.',
+        'sin-correo': 'On ne peut pas envoyer d’e-mails pour le moment. Réessaie un peu plus tard.', envio: 'L’e-mail n’a pas pu être envoyé. Réessaie un peu plus tard.',
+        codigo: 'Ce code n’est pas bon. Vérifie-le dans l’e-mail.', caducado: 'Ce code n’est plus valable. Demandes-en un autre.', usada: 'Cette clé est déjà sur un autre compte. Écris-nous si c’est la tienne.',
+        despacio: 'Trop d’essais. Attends un peu.',
+        cuenta: 'Connecte-toi d’abord à ton compte.', pago: 'Le paiement n’a pas pu s’ouvrir. Réessaie un peu plus tard.', pronto: 'Le paiement sera disponible dans quelques heures. Réessaie plus tard.',
+        red: 'Pas de connexion avec SquadMeet. Réessaie un peu plus tard.',
+      },
+      chat: 'Chat du groupe', escribir: 'Écris au groupe…', enviar: 'Envoyer', chatVacio: 'Vous seuls le voyez.',
+      votos: (n, total) => `${n} sur ${total} ${n === 1 ? 'veut' : 'veulent'} passer au suivant`, sinVotos: 'Personne n’a demandé à passer au suivant',
+      valoraTexto: 'Que penses-tu de SquadMeet ? Ton avis aide les autres à se décider.', valoraSi: 'Écrire un avis', valoraNo: 'Pas maintenant',
+    },
+    pt: {
+      pausaTitulo: 'O SquadMeet está em pausa', pausaTexto: 'Há um problema com o Ome.tv e estamos a resolvê-lo. Agora não se podem criar grupos. Podes continuar no Ome.tv com a tua câmara, como sempre.', pausaMes: 'Não perdes nada do teu mês: oferecemos-te os dias de pausa.', pausaSiempre: 'O teu Pro para sempre continua a ser teu.', pausaNota: 'Avisámos-te de que já funciona? Reinicia o navegador para teres a última versão.', avisameVuelta: 'Avisa-me quando voltar', avisameHecho: (c) => `Escrevemos para <b>${c}</b> quando voltar.`, avisame: 'Avisa-me se o SquadMeet deixar de funcionar', sinClave: 'Não há chave: entras no SquadMeet com o e-mail que usares aqui.', sinClaveCon: (c) => `Não há chave: entra no SquadMeet com <b>${c}</b> onde o quiseres usar.`,
+      esperando: 'Quando o teu amigo carregar em Iniciar, a outra pessoa aparece aqui',
+      buscando: 'À procura de alguém…',
+      anfitrion: 'Anfitrião',
+      amigo: (i) => `Amigo ${i}`,
+      tuAmigo: 'O teu amigo',
+      yaHablabas: 'Já estavas a falar com alguém: carrega em «Seguinte» no Ome.tv para a próxima pessoa vos ver a todos.',
+      sinPermiso: 'O Ome.tv não tem autorização para usar a câmara e o microfone. Ativa-a nas definições deste site no navegador e carrega outra vez no botão.',
+      sinCamara: 'Não foi possível abrir a câmara. Fecha-a nas outras apps e tenta de novo.',
+      falloConTurn: (n) => `${n} não conseguiu ligar-se. Pede que feche a página e volte a abrir o link.`,
+      falloSinTurn: (n) => `${n} não conseguiu ligar-se: as vossas redes bloqueiam a ligação direta (acontece muito com dados móveis). Pede que tente com Wi-Fi.`,
+      seUne: (n) => `${n} entrou no grupo`,
+      sacado: (n) => `Retiraste ${n}`,
+      sale: (n) => `${n} saiu`,
+      abrir: 'Abrir o SquadMeet',
+      presentacion: (n) => `Entra no Ome.tv com até ${n} amigos ao mesmo tempo. Eles só têm de abrir um link.`,
+      escritorio: 'No telemóvel, o Ome.tv só deixa conversar na versão para computador. Ativa-a e carrega outra vez no SquadMeet:',
+      escritorioSafari: 'iPhone: toca em aA (ou ⋯) → «Pedir site para computador», o botão (não as definições). O ome.tv abre-se.',
+      escritorioChrome: 'Android: menu ⋮ → «Site para computador».',
+      recordarEscritorio: 'Para o Safari se lembrar da versão para computador: aA (ou ⋯) → «Definições do site» → «Pedir site para computador».',
+      loginSafari: 'Inicia sessão com o Facebook: com o Google, o Safari fica a carregar. Sem Facebook? Em Definições → Apps → Safari, desativa «Impedir seguimento entre sites» e «Bloquear pop-ups» e recarrega a página.',
+      favoritoListo: '✓ O favorito funciona.',
+      favoritoSiguiente: 'Agora abre o ome.tv na versão para computador e toca nele lá.',
+      abrirOme: 'Abrir o ome.tv',
+      preparando: 'A preparar a câmara…',
+      reanudar: 'Retomar o grupo',
+      crearNuevo: 'Criar um novo',
+      crear: 'Criar grupo',
+      tu: 'Tu',
+      silenciado: 'Sem som',
+      enGrupo: 'No grupo',
+      camaraApagada: 'Câmara desligada',
+      reconectando: 'A ligar de novo…',
+      entrando: 'A entrar…',
+      confirmarSacar: (n) => `Confirmar: retirar ${n}`,
+      sacar: 'Retirar',
+      sacarA: (n) => `Retirar ${n} do grupo`,
+      sacarTitulo: 'Retirar do grupo',
+      silenciar: 'Silenciar',
+      quitarSilencio: 'Repor o som',
+      silenciarA: (n) => `Silenciar ${n}`,
+      quitarSilencioA: (n) => `Repor o som de ${n}`,
+      huecos: (n) => (n === 1 ? '1 lugar livre' : `${n} lugares livres`),
+      hueco: 'Lugar livre',
+      enlace: 'Link para os teus amigos',
+      conectando: 'A ligar…',
+      enlaceGrupo: 'Link do grupo',
+      copiarEnlace: 'Copiar o link',
+      copiar: 'Copiar',
+      compartirEnlace: 'Partilhar o link',
+      compartir: 'Partilhar',
+      volumen: 'Volume dos teus amigos',
+      seguro: 'De certeza? Carrega outra vez',
+      terminar: 'Terminar o grupo',
+      minimizar: 'Minimizar',
+      invertir: 'Inverter a tua imagem',
+      auriculares: 'Usem auscultadores para não haver eco.',
+      empezarMovil: 'Já podem começar: minimiza este painel (–) e carrega em Iniciar no Ome.tv.',
+      empezarPc: 'Já podem começar: carrega em Iniciar no Ome.tv. Usem auscultadores para não haver eco.',
+      cuandoMovil: 'Quando entrarem, minimiza este painel (–) e carrega em Iniciar no Ome.tv.',
+      cuandoPc: 'Quando entrarem, carrega em Iniciar no Ome.tv e o desconhecido vê-vos a todos.',
+      invitacionTitulo: 'Entra no meu grupo',
+      invitacionTexto: 'Vem comigo para o Ome.tv:',
+      ruta: 'join', precios: 'pt/#pricing',
+      hazPro: 'Aderir ao Pro',
+      tiempoHoy: 'Tempo grátis de hoje',
+      ganar30: '+30 min: convida no WhatsApp', gana30: '+30 min grátis se convidares alguém:',
+      invitarPor: (red) => `Convidar pelo ${red}`, copiarMensaje: 'Copiar a mensagem', otraApp: 'Convidar com outra app',
+      mensajeCopiado: 'Mensagem copiada. Cola-a onde quiseres.', pegaInstagram: 'Mensagem copiada. Cola-a numa conversa do Instagram.', pegaMessenger: 'Mensagem copiada. Cola-a numa conversa do Messenger.', copiar1: 'Copiar', otra1: 'Outra app',
+      mensajeInvitar: 'Experimenta o SquadMeet: entras no Ome.tv com os teus amigos, todos na mesma imagem.',
+      ultimoMinuto: 'Resta 1 minuto grátis hoje.',
+      clip: 'Gravar um clip de 30 s', clipParar: 'Parar', clipGraba: (n) => `${n} está a gravar um clip`, clipGuardado: 'Clip guardado', clipMal: 'Não foi possível gravar o clip.',
+      clipEnviando: 'A enviar os clips aos teus amigos. Não feches já esta página.',
+      clipsHoy: 'Os vossos clips de hoje', clipNum: (n) => `Clip ${n}`, clipVer: 'Ver o clip', clipGuardar: 'Guardar', clipBorrar: 'Apagar o clip', cerrar1: 'Fechar',
+      clipNota: 'Guarda-os antes de fechares esta página. Se os publicares, pede autorização ao desconhecido e aos teus amigos.',
+      clipSales: 'Se abrires o TikTok agora, a tua câmara para. O clip espera por ti aqui no fim.', clipArrastra: 'Vídeo transferido. Arrasta-o para a página do TikTok que se abriu.',
+      escritorioTitulo: 'Para o Ome.tv abrir sempre assim', hecho1: 'Já está',
+      acabaConversacion: 'O teu tempo grátis de hoje acabou. Terminem esta conversa: ao passar à seguinte, o grupo fica em pausa.',
+      agotadoTitulo: 'O teu tempo grátis de hoje acabou',
+      agotadoTexto: 'Amanhã tens outros 45 minutos. Para continuar agora, adere ao Pro:',
+      agotadoTextoPausa: 'O teu grupo está em pausa. Convida alguém, ganha 30 minutos e continua com os mesmos amigos, ou adere ao Pro. Amanhã tens outros 45 minutos.',
+      agotadoTextoExtra: 'Amanhã tens outros 45 minutos. Para continuar agora, convida alguém e ganha mais 30, ou adere ao Pro:',
+      ofertaLema: 'Preço de Natal', ofertaSube: 'Sobe para 5,99 € a 1 de janeiro', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '2,49 € por mês', ofertaUnidades: [['dia', 'dias'], ['hora', 'horas'], ['min', 'min']],
+      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'para sempre', proMensual: '2,49 €', proMensualSub: 'por mês',
+      ventajasPro: ['Sem limite de tempo', 'Até 5 amigos no grupo', 'HD para os teus amigos', 'Chat do grupo e votos'],
+      cancelar: 'Cancelar',
+      correoEtiqueta: 'O teu e-mail (será a tua conta: usa-o também para pagar)', correoPlaceholder: 'tu@exemplo.com',
+      pagarasCon: (c) => `Vais pagar com a tua conta, <b>${c}</b>.`, entraParaComprar: 'Escreve o teu e-mail e escolhe um plano. Será a tua conta, sem palavra-passe: é com ele que entras noutros navegadores.',
+      esperandoTitulo: 'Conclui o pagamento na Whop',
+      esperandoTexto: (c) => `Conclui o pagamento na janela da Whop. Assim que acabar, o Pro ativa-se aqui sozinho, na tua conta <b>${c}</b>. Não feches o ome.tv.`,
+      reabrirPago: 'Abrir o pagamento outra vez',
+      otroCorreo: 'Mudar de e-mail', yaPro: 'Já és Pro!',
+      bienvenidaTexto: 'O Pro está ativo na tua conta. Já tens:', empezar: 'Começar',
+      bienvenidaNota: (c) => `A tua conta é ${c}. Noutro navegador ou no telemóvel, carrega em «Entrar» e escreve este e-mail.`,
+      entrar: 'Entrar', yaTienesCuenta: 'Já tens conta? Entrar', entrarTitulo: 'Entra na tua conta',
+      entrarTexto: 'Sem palavras-passe: enviamos-te um código de 6 algarismos. Se a tua conta tiver Pro, ativa-se aqui.',
+      google: 'Continuar com o Google', oCorreo: 'ou com o teu e-mail', mandarCodigo: 'Enviar-me um código', mandando: 'A enviar…',
+      codigoTitulo: 'Vê o teu e-mail', codigoTexto: (c) => `Escreve o código de 6 algarismos que enviámos para <b>${c}</b>.`,
+      codigoNota: 'Não chegou? Vê no spam.', reenviar: 'Enviar outra vez', entrarBoton: 'Entrar', comprobandoCodigo: 'A verificar…',
+      hasEntrado: 'Entraste na tua conta', miCuenta: 'A minha conta', salir: 'Sair', cuentaRuta: 'en/account/',
+      proActivo: (p, fin, renueva) => (p !== 'mensual' ? 'Pro para sempre' : `${renueva ? 'Pro mensal · próximo pagamento a' : 'Pro até'} ${new Date(fin).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}${renueva ? '' : ' (não se renova)'}`),
+      gestionar: 'Gerir ou cancelar', volverSuscribir: 'Voltar a subscrever', mensualNota: 'Renova-se todos os meses. Cancelas quando quiseres.',
+      errores: {
+        correo: 'Verifica o teu e-mail.',
+        'sin-correo': 'Neste momento não conseguimos enviar e-mails. Tenta daqui a pouco.', envio: 'Não conseguimos enviar o e-mail. Tenta daqui a pouco.',
+        codigo: 'Esse código não está certo. Confirma-o no e-mail.', caducado: 'Esse código já não é válido. Pede outro.', usada: 'Essa chave já está noutra conta. Escreve-nos se for tua.',
+        despacio: 'Demasiadas tentativas. Espera um pouco.',
+        cuenta: 'Entra primeiro na tua conta.', pago: 'Não conseguimos abrir o pagamento. Tenta daqui a pouco.', pronto: 'O pagamento estará disponível dentro de algumas horas. Tenta mais tarde.',
+        red: 'Sem ligação ao SquadMeet. Tenta daqui a pouco.',
+      },
+      chat: 'Chat do grupo', escribir: 'Escreve ao grupo…', enviar: 'Enviar', chatVacio: 'Só vocês o veem.',
+      votos: (n, total) => `${n} de ${total} ${n === 1 ? 'quer' : 'querem'} passar ao seguinte`, sinVotos: 'Ninguém pediu para passar ao seguinte',
+      valoraTexto: 'O que achas do SquadMeet? A tua opinião ajuda outros a decidir.', valoraSi: 'Escrever uma avaliação', valoraNo: 'Agora não',
+    },
+    ro: {
+      pausaTitulo: 'SquadMeet este în pauză', pausaTexto: 'Există o problemă cu Ome.tv și o rezolvăm. Acum nu se pot crea grupuri. Poți continua pe Ome.tv cu camera ta, ca de obicei.', pausaMes: 'Nu pierzi nimic din lună: îți oferim gratuit zilele de pauză.', pausaSiempre: 'Pro pentru totdeauna rămâne al tău.', pausaNota: 'Te-am anunțat că funcționează din nou? Repornește browserul ca să ai ultima versiune.', avisameVuelta: 'Anunță-mă când revine', avisameHecho: (c) => `Îți scriem la <b>${c}</b> când revine.`, avisame: 'Anunță-mă dacă SquadMeet nu mai funcționează', sinClave: 'Nu există cheie: intri în SquadMeet cu e-mailul folosit aici.', sinClaveCon: (c) => `Nu există cheie: intră în SquadMeet cu <b>${c}</b> oriunde vrei să-l folosești.`,
+      esperando: 'Când prietenul tău apasă Start, cealaltă persoană apare aici',
+      buscando: 'Căutăm pe cineva…',
+      anfitrion: 'Gazdă',
+      amigo: (i) => `Prieten ${i}`,
+      tuAmigo: 'Prietenul tău',
+      yaHablabas: 'Vorbeai deja cu cineva: apasă „Următorul” pe Ome.tv ca persoana următoare să vă vadă pe toți.',
+      sinPermiso: 'Ome.tv nu are acces la cameră și la microfon. Permite accesul din setările browserului pentru acest site și apasă din nou butonul.',
+      sinCamara: 'Camera nu a putut fi deschisă. Închide-o în celelalte aplicații și încearcă din nou.',
+      falloConTurn: (n) => `${n} nu s-a putut conecta. Spune-i să închidă pagina și să deschidă din nou linkul.`,
+      falloSinTurn: (n) => `${n} nu s-a putut conecta: rețelele voastre blochează conexiunea directă (se întâmplă des pe date mobile). Spune-i să încerce pe Wi-Fi.`,
+      seUne: (n) => `${n} a intrat în grup`,
+      sacado: (n) => `Ai scos pe ${n} din grup`,
+      sale: (n) => `${n} a ieșit`,
+      abrir: 'Deschide SquadMeet',
+      presentacion: (n) => `Intră pe Ome.tv cu până la ${n} prieteni deodată. Ei doar deschid un link.`,
+      escritorio: 'Pe telefon, Ome.tv te lasă să vorbești doar în versiunea pentru computer. Activeaz-o și apasă din nou SquadMeet:',
+      escritorioSafari: 'iPhone: atinge aA (sau ⋯) → „Solicitați site desktop”, butonul (nu setările). Se deschide ome.tv.',
+      escritorioChrome: 'Android: meniul ⋮ → „Site pentru computer”.',
+      recordarEscritorio: 'Ca Safari să țină minte versiunea pentru computer: aA (sau ⋯) → „Configurări site web” → „Solicitați site desktop”.',
+      loginSafari: 'Conectează-te cu Facebook: cu Google, Safari rămâne blocat la încărcare. Nu ai Facebook? În Configurări → Aplicații → Safari, dezactivează „Preveniți urmărirea cross-site” și „Blocați pop-up-urile”, apoi reîncarcă pagina.',
+      favoritoListo: '✓ Marcajul funcționează.',
+      favoritoSiguiente: 'Acum deschide ome.tv în versiunea pentru computer și atinge-l acolo.',
+      abrirOme: 'Deschide ome.tv',
+      preparando: 'Pregătim camera…',
+      reanudar: 'Reia grupul',
+      crearNuevo: 'Creează unul nou',
+      crear: 'Creează un grup',
+      tu: 'Tu',
+      silenciado: 'Fără sunet',
+      enGrupo: 'În grup',
+      camaraApagada: 'Camera oprită',
+      reconectando: 'Se reconectează…',
+      entrando: 'Intră…',
+      confirmarSacar: (n) => `Confirmă: scoate pe ${n}`,
+      sacar: 'Scoate',
+      sacarA: (n) => `Scoate pe ${n} din grup`,
+      sacarTitulo: 'Scoate din grup',
+      silenciar: 'Oprește sunetul',
+      quitarSilencio: 'Pornește sunetul',
+      silenciarA: (n) => `Oprește sunetul pentru ${n}`,
+      quitarSilencioA: (n) => `Pornește sunetul pentru ${n}`,
+      huecos: (n) => (n === 1 ? '1 loc liber' : `${n} locuri libere`),
+      hueco: 'Loc liber',
+      enlace: 'Link pentru prietenii tăi',
+      conectando: 'Se conectează…',
+      enlaceGrupo: 'Linkul grupului',
+      copiarEnlace: 'Copiază linkul',
+      copiar: 'Copiază',
+      compartirEnlace: 'Trimite linkul',
+      compartir: 'Trimite',
+      volumen: 'Volumul prietenilor tăi',
+      seguro: 'Sigur? Apasă din nou',
+      terminar: 'Închide grupul',
+      minimizar: 'Minimizează',
+      invertir: 'Inversează imaginea ta',
+      auriculares: 'Folosiți căști ca să nu se audă ecou.',
+      empezarMovil: 'Puteți începe: minimizează acest panou (–) și apasă Start pe Ome.tv.',
+      empezarPc: 'Puteți începe: apasă Start pe Ome.tv. Folosiți căști ca să nu se audă ecou.',
+      cuandoMovil: 'După ce intră, minimizează acest panou (–) și apasă Start pe Ome.tv.',
+      cuandoPc: 'După ce intră, apasă Start pe Ome.tv și necunoscutul vă vede pe toți.',
+      invitacionTitulo: 'Intră în grupul meu',
+      invitacionTexto: 'Hai cu mine pe Ome.tv:',
+      ruta: 'join', precios: 'ro/#pricing',
+      hazPro: 'Treci la Pro',
+      tiempoHoy: 'Timp gratuit azi',
+      ganar30: '+30 min: invită pe WhatsApp', gana30: '+30 min gratuite dacă inviți pe cineva:',
+      invitarPor: (red) => `Invită pe ${red}`, copiarMensaje: 'Copiază mesajul', otraApp: 'Invită din altă aplicație',
+      mensajeCopiado: 'Mesaj copiat. Lipește-l unde vrei.', pegaInstagram: 'Mesaj copiat. Lipește-l într-o conversație pe Instagram.', pegaMessenger: 'Mesaj copiat. Lipește-l într-o conversație pe Messenger.', copiar1: 'Copiază', otra1: 'Altă app',
+      mensajeInvitar: 'Încearcă SquadMeet: intri pe Ome.tv cu prietenii, toți în aceeași imagine.',
+      ultimoMinuto: 'Mai ai 1 minut gratuit azi.',
+      clip: 'Înregistrează un clip de 30 s', clipParar: 'Oprește', clipGraba: (n) => `${n} înregistrează un clip`, clipGuardado: 'Clip salvat', clipMal: 'Clipul nu a putut fi înregistrat.',
+      clipEnviando: 'Trimitem clipurile prietenilor tăi. Nu închide încă această pagină.',
+      clipsHoy: 'Clipurile voastre de azi', clipNum: (n) => `Clip ${n}`, clipVer: 'Vezi clipul', clipGuardar: 'Salvează', clipBorrar: 'Șterge clipul', cerrar1: 'Închide',
+      clipNota: 'Salvează-le înainte să închizi pagina. Dacă le publici, cere acordul necunoscutului și al prietenilor tăi.',
+      clipSales: 'Dacă deschizi TikTok acum, camera ta se oprește. Clipul te așteaptă aici la final.', clipArrastra: 'Video descărcat. Trage-l pe pagina TikTok care s-a deschis.',
+      escritorioTitulo: 'Ca Ome.tv să se deschidă mereu așa', hecho1: 'Am făcut asta',
+      acabaConversacion: 'Timpul tău gratuit de azi s-a terminat. Încheiați conversația: când treceți la următoarea, grupul intră în pauză.',
+      agotadoTitulo: 'Timpul tău gratuit de azi s-a terminat',
+      agotadoTexto: 'Mâine ai alte 45 de minute. Ca să continui acum, treci la Pro:',
+      agotadoTextoPausa: 'Grupul tău este în pauză. Invită pe cineva, primești 30 de minute și continui cu aceiași prieteni, sau treci la Pro. Mâine ai alte 45 de minute.',
+      agotadoTextoExtra: 'Mâine ai alte 45 de minute. Ca să continui acum, invită pe cineva și primești încă 30, sau treci la Pro:',
+      ofertaLema: 'Preț de Crăciun', ofertaSube: 'Crește la 5,99 € pe 1 ianuarie', ofertaComprar: 'Cumpără cu 4,99 €', ofertaMes: '2,49 € pe lună', ofertaUnidades: [['zi', 'zile'], ['oră', 'ore'], ['min', 'min']],
+      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'pentru totdeauna', proMensual: '2,49 €', proMensualSub: 'pe lună',
+      ventajasPro: ['Fără limită de timp', 'Până la 5 prieteni în grup', 'HD pentru prietenii tăi', 'Chatul grupului și voturi'],
+      cancelar: 'Anulează',
+      correoEtiqueta: 'E-mailul tău (va fi contul tău: folosește-l și la plată)', correoPlaceholder: 'tu@exemplu.com',
+      pagarasCon: (c) => `Plătești cu contul tău, <b>${c}</b>.`, entraParaComprar: 'Scrie e-mailul tău și alege un plan. Va fi contul tău, fără parolă: cu el intri din alte browsere.',
+      esperandoTitulo: 'Finalizează plata pe Whop',
+      esperandoTexto: (c) => `Finalizează plata în fereastra Whop. Imediat ce e gata, Pro se activează singur aici, în contul tău <b>${c}</b>. Nu închide ome.tv.`,
+      reabrirPago: 'Deschide din nou plata',
+      otroCorreo: 'Schimbă e-mailul', yaPro: 'Acum ai Pro!',
+      bienvenidaTexto: 'Pro este activ în contul tău. Acum ai:', empezar: 'Începe',
+      bienvenidaNota: (c) => `Contul tău este ${c}. În alt browser sau pe telefon, apasă „Conectează-te” și scrie acest e-mail.`,
+      entrar: 'Conectează-te', yaTienesCuenta: 'Ai deja cont? Conectează-te', entrarTitulo: 'Intră în contul tău',
+      entrarTexto: 'Fără parole: îți trimitem un cod de 6 cifre. Dacă ai Pro în cont, se activează aici.',
+      google: 'Continuă cu Google', oCorreo: 'sau cu e-mailul tău', mandarCodigo: 'Trimite-mi un cod', mandando: 'Se trimite…',
+      codigoTitulo: 'Verifică e-mailul', codigoTexto: (c) => `Scrie codul de 6 cifre trimis la <b>${c}</b>.`,
+      codigoNota: 'Nu a ajuns? Caută în spam.', reenviar: 'Trimite din nou', entrarBoton: 'Conectează-te', comprobandoCodigo: 'Se verifică…',
+      hasEntrado: 'Ai intrat în cont', miCuenta: 'Contul meu', salir: 'Ieși din cont', cuentaRuta: 'en/account/',
+      proActivo: (p, fin, renueva) => (p !== 'mensual' ? 'Pro pentru totdeauna' : `${renueva ? 'Pro lunar · următoarea plată pe' : 'Pro până pe'} ${new Date(fin).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}${renueva ? '' : ' (nu se reînnoiește)'}`),
+      gestionar: 'Gestionează sau anulează', volverSuscribir: 'Abonează-te din nou', mensualNota: 'Se reînnoiește lunar. Anulezi când vrei.',
+      errores: {
+        correo: 'Verifică adresa de e-mail.',
+        'sin-correo': 'Momentan nu putem trimite e-mailuri. Încearcă puțin mai târziu.', envio: 'Nu am putut trimite e-mailul. Încearcă puțin mai târziu.',
+        codigo: 'Codul nu este corect. Verifică-l în e-mail.', caducado: 'Codul nu mai este valabil. Cere altul.', usada: 'Cheia este deja în alt cont. Scrie-ne dacă este a ta.',
+        despacio: 'Prea multe încercări. Așteaptă puțin.',
+        cuenta: 'Intră mai întâi în contul tău.', pago: 'Nu am putut deschide plata. Încearcă puțin mai târziu.', pronto: 'Plata va fi disponibilă în câteva ore. Încearcă mai târziu.',
+        red: 'Nu există conexiune cu SquadMeet. Încearcă puțin mai târziu.',
+      },
+      chat: 'Chatul grupului', escribir: 'Scrie grupului…', enviar: 'Trimite', chatVacio: 'Îl vedeți doar voi.',
+      votos: (n, total) => `${n} din ${total} ${n === 1 ? 'vrea' : 'vor'} să treacă la următorul`, sinVotos: 'Nimeni nu a cerut să treceți la următorul',
+      valoraTexto: 'Ce părere ai despre SquadMeet? Recenzia ta îi ajută pe alții să se decidă.', valoraSi: 'Scrie o recenzie', valoraNo: 'Nu acum',
     },
   };
-  const textosDe = (idioma) => TEXTOS[/^es\b/i.test(idioma || '') ? 'es' : 'en'];
+  const textosDe = (idioma) => TEXTOS[(/^(es|fr|pt|ro)\b/i.exec(idioma || '') || ['en'])[0].toLowerCase()];
   const t = textosDe(navigator.language);
+  const lengua = Object.keys(TEXTOS).find((l) => TEXTOS[l] === t);
 
   const md = navigator.mediaDevices;
   if (!md || !md.getUserMedia || !window.RTCPeerConnection) return;
@@ -535,7 +892,12 @@ function iniciarSquad() {
 
   // ── Ganchos en las APIs que usa ome.tv ────────────────────────────────────────────────────────
 
-  md.getUserMedia = function getUserMedia(c) { return pedirMedios(c); };
+  // Parada a distancia (senal/guardia.js): si el servidor dice que esta versión está en pausa, se acaba el grupo, ome.tv
+  // vuelve a tener tu cámara tal cual y no se toca nada suyo. Se recuerda para que al recargar ni se pongan los ganchos.
+  // Si el servidor no contesta no se para nada, y lo recordado caduca en un día.
+  const CLAVE_PARADA = 'squadmeet:parada';
+  let parado = false;
+  try { const x = JSON.parse(localStorage.getItem(CLAVE_PARADA)); parado = !!x && x.v === VERSION && Date.now() - x.t < 86400000; } catch {}
 
   function registrarPC(pc) {
     if (!propias.has(pc)) pcsSitio.add(pc);
@@ -543,14 +905,43 @@ function iniciarSquad() {
   class PCSitio extends PCNativo {
     constructor(...a) { super(...a); registrarPC(this); }
   }
-  window.RTCPeerConnection = PCSitio;
-  if ('webkitRTCPeerConnection' in window) window.webkitRTCPeerConnection = PCSitio;
-  // Si llegamos tarde (marcador), ome.tv ya puede tener una conexión abierta: la reconocemos en
-  // cuanto llama a cualquiera de estos métodos.
-  for (const m of ['getStats', 'getSenders', 'getReceivers', 'getTransceivers', 'addIceCandidate', 'setLocalDescription', 'setRemoteDescription', 'addTrack']) {
-    const original = PCNativo.prototype[m];
-    if (typeof original !== 'function') continue;
-    PCNativo.prototype[m] = function (...a) { registrarPC(this); return original.apply(this, a); };
+  let quitar = null;   // con los ganchos puestos, lo que los quita
+  function ponerGanchos() {
+    if (quitar) return;
+    const deshacer = [];
+    // Al quitarlo, solo si sigue siendo el nuestro (otra extensión puede haber puesto el suyo encima).
+    const poner = (donde, clave, valor) => {
+      const antes = Object.getOwnPropertyDescriptor(donde, clave);
+      donde[clave] = valor;
+      deshacer.push(() => { if (donde[clave] !== valor) return; if (antes) Object.defineProperty(donde, clave, antes); else delete donde[clave]; });
+    };
+    poner(md, 'getUserMedia', function getUserMedia(c) { return pedirMedios(c); });
+    poner(window, 'RTCPeerConnection', PCSitio);
+    if ('webkitRTCPeerConnection' in window) poner(window, 'webkitRTCPeerConnection', PCSitio);
+    // Si llegamos tarde (marcador), ome.tv ya puede tener una conexión abierta: la reconocemos en
+    // cuanto llama a cualquiera de estos métodos.
+    for (const m of ['getStats', 'getSenders', 'getReceivers', 'getTransceivers', 'addIceCandidate', 'setLocalDescription', 'setRemoteDescription', 'addTrack']) {
+      const original = PCNativo.prototype[m];
+      if (typeof original !== 'function') continue;
+      poner(PCNativo.prototype, m, function (...a) { registrarPC(this); return original.apply(this, a); });
+    }
+    quitar = () => { for (const f of deshacer) f(); quitar = null; };
+  }
+  if (!parado) ponerGanchos();
+  function ponerParada(si) {
+    try { if (si) localStorage.setItem(CLAVE_PARADA, JSON.stringify({ v: VERSION, t: Date.now() })); else localStorage.removeItem(CLAVE_PARADA); } catch {}
+    if (si === parado) return;
+    parado = si;
+    if (si) {
+      if (grupo) { plegado = false; terminarGrupo(); }
+      pausado = null;
+      if (quitar) quitar();
+    } else {
+      avisadoVuelta = false;
+      ponerGanchos();
+      adoptarExistente();
+    }
+    pintarPanel();
   }
   class PCPropia extends PCNativo {
     constructor(c) { super(c); propias.add(this); }
@@ -685,6 +1076,7 @@ function iniciarSquad() {
       for (const c of clonesSitio) c.stop();
       clonesSitio.clear();
     }
+    ponerTapas();
     return enVuelo;
   }
 
@@ -783,10 +1175,15 @@ function iniciarSquad() {
 
   // ── Lienzos: lo que ve el desconocido y lo que ven tus amigos ─────────────────────────────────
 
-  // En el móvil, 960 como mucho: menos que dibujar y que codificar, y Ome.tv apenas lo nota.
+  // El tope lo pone el regulador de carga (ver NIVELES): menos que dibujar y que codificar, y Ome.tv
+  // apenas lo nota. En el móvil, 960 como mucho.
+  // La forma es siempre la misma, casi cuadrada: Ome.tv mete cada cámara en una caja de entre 0,98 y 1,2 de ancho por alto
+  // (medido el 30/12 en móvil y PC) y recorta lo que sobra. Con la forma de tu cámara (alta en el móvil) solo se veía el
+  // 48 % del centro: con dos, uno sin frente y el otro sin barbilla.
+  const FORMA = 1.1;
   function medidas(w, h) {
-    const k = Math.min(1, (ligero ? 960 : 1280) / Math.max(w, h));
-    return [Math.round((w * k) / 2) * 2, Math.round((h * k) / 2) * 2];
+    const alto = Math.min(720, (nivel().lado * 2) / 3, Math.max(w, h) * 0.75);
+    return [Math.round((alto * FORMA) / 2) * 2, Math.round(alto / 2) * 2];
   }
 
   function crearSalida() {
@@ -798,12 +1195,82 @@ function iniciarSquad() {
     suavizar(g);
     g.fillStyle = '#000';
     g.fillRect(0, 0, lienzo.width, lienzo.height);
-    const video = lienzo.captureStream(fpsTecho()).getVideoTracks()[0];
+    const video = lienzo.captureStream(FPS_CAPTURA).getVideoTracks()[0];
     nuestras.add(video);
     // orden: quién va en cada celda (null = el anfitrión), para poner los nombres a los amigos.
     salida = { lienzo, g, video, videoYo: elemento('video'), orden: [null] };
     ponerFuente(salida.videoYo, real.video);
   }
+
+  // Tu recuadro de Ome.tv. Con dos <video> a la vista a ritmos distintos (tu grupo a 24 fps y el desconocido a 30), Chrome
+  // repinta toda la página a la mitad y el desconocido se ve a tirones (medido el 29/12: de 56 a 28 por segundo). Así que el
+  // vídeo de Ome.tv se queda transparente y encima va un lienzo con la misma imagen, que Chrome no cuenta como vídeo.
+  // Lo que se envía no cambia. En el móvil y en otros navegadores no hace falta.
+  const tapas = new Map(); // <video> de ome.tv → { lienzo, g, opacidad }
+  const conTapas = /Google/.test(navigator.vendor || '');
+  // La web puede clonar a su vez la pista que le damos (la miniatura de Ome.tv): se reconoce porque sale de un lienzo.
+  const esDelGrupo = (x) => clonesSitio.has(x) || (typeof CanvasCaptureMediaStreamTrack !== 'undefined' && x instanceof CanvasCaptureMediaStreamTrack);
+  function quitarTapa(v) {
+    const { lienzo, opacidad } = tapas.get(v);
+    tapas.delete(v);
+    lienzo.remove();
+    v.style.removeProperty('opacity');
+    if (opacidad) v.style.opacity = opacidad;
+  }
+  function ponerTapas() {
+    const quedan = new Set();
+    if (conTapas && salida && !esMovil() && nivelCarga < 3) { // ahogado del todo, repintar menos sale más barato
+      for (const v of document.querySelectorAll('video')) {
+        const s = v.srcObject;
+        if (!(s instanceof MediaStream) || !s.getVideoTracks().some((x) => vivo(x) && esDelGrupo(x))) continue;
+        const w = v.offsetWidth, h = v.offsetHeight, padre = v.offsetParent;
+        const css = getComputedStyle(v);
+        if (!w || !h || !padre || css.visibility === 'hidden') continue;
+        quedan.add(v);
+        let tapa = tapas.get(v);
+        if (!tapa) {
+          const lienzo = document.createElement('canvas');
+          lienzo.setAttribute('aria-hidden', 'true');
+          tapa = { lienzo, g: lienzo.getContext('2d', { alpha: false }), opacidad: v.style.opacity, sitio: '' };
+          tapas.set(v, tapa);
+          v.style.setProperty('opacity', '0', 'important');
+        }
+        if (tapa.lienzo.previousElementSibling !== v) v.after(tapa.lienzo);
+        const sitio = `position:absolute;margin:0;padding:0;border:0;max-width:none;max-height:none;pointer-events:none;left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${w}px;height:${h}px;`
+          + `transform:${css.transform};transform-origin:${css.transformOrigin};object-fit:${css.objectFit};object-position:${css.objectPosition};border-radius:${css.borderRadius};z-index:${css.zIndex};`;
+        if (sitio !== tapa.sitio) tapa.lienzo.style.cssText = tapa.sitio = sitio;
+        const L = salida.lienzo, k = Math.min(1, (Math.max(w, h) * Math.min(2, devicePixelRatio || 1)) / Math.max(L.width, L.height));
+        const lw = Math.max(2, Math.round(L.width * k)), lh = Math.max(2, Math.round(L.height * k));
+        if (tapa.lienzo.width !== lw || tapa.lienzo.height !== lh) { tapa.lienzo.width = lw; tapa.lienzo.height = lh; }
+      }
+    }
+    for (const v of [...tapas.keys()]) if (!quedan.has(v)) quitarTapa(v);
+  }
+  // Con amigos en la imagen, tu recuadro de Ome.tv enseña lo mismo que ven ellos y el desconocido: entera (Ome.tv la
+  // recorta para llenar la caja) y sin el efecto espejo, que te ponía a ti a la izquierda y a los demás te enseñaba a la derecha.
+  const recuadros = new Map(); // <video> de ome.tv → lo que tenía puesto en su style
+  const AJUSTE = { 'object-fit': 'contain', transform: 'none' };
+  function ajustarRecuadros() {
+    const quedan = new Set();
+    if (salida && salida.orden.length > 1) {
+      for (const v of document.querySelectorAll('video')) {
+        const s = v.srcObject;
+        if (!(s instanceof MediaStream) || !s.getVideoTracks().some((x) => vivo(x) && esDelGrupo(x))) continue;
+        quedan.add(v);
+        if (!recuadros.has(v)) recuadros.set(v, Object.keys(AJUSTE).map((k) => [k, v.style.getPropertyValue(k), v.style.getPropertyPriority(k)]));
+        for (const k in AJUSTE) if (v.style.getPropertyValue(k) !== AJUSTE[k]) v.style.setProperty(k, AJUSTE[k], 'important');
+      }
+    }
+    for (const [v, antes] of [...recuadros]) {
+      if (quedan.has(v)) continue;
+      recuadros.delete(v);
+      for (const [k, valor, prioridad] of antes) { v.style.removeProperty(k); if (valor) v.style.setProperty(k, valor, prioridad); }
+    }
+  }
+  setInterval(() => {
+    if (salida || recuadros.size) ajustarRecuadros();
+    if (salida || tapas.size) ponerTapas();
+  }, 500);
 
   // Celdas para 1-4 personas. Tú siempre vas primero.
   function distribuir(n, W, H) {
@@ -898,7 +1365,7 @@ function iniciarSquad() {
 
   function pintarSalida() {
     const { lienzo, g, videoYo } = salida;
-    // El lienzo sigue a tu cámara: si giras el móvil o cambia su resolución, cambia con ella.
+    // El tamaño del lienzo sigue a la resolución de tu cámara y al regulador; la forma no cambia.
     const vw = videoYo.videoWidth, vh = videoYo.videoHeight;
     if (vw && vh) {
       const [mw, mh] = medidas(vw, vh);
@@ -928,7 +1395,7 @@ function iniciarSquad() {
       visor = { clave, lienzo, g: lienzo.getContext('2d', { alpha: false }), orient: inv.orient, t: inv.t, calma: inv.calma, amigos: new Set() };
       pintarVisor(visor, performance.now());
       // Sin contentHint «detail»: Chrome lo trata como compartir pantalla y descarta fotogramas.
-      visor.pista = visor.lienzo.captureStream(fpsTecho()).getVideoTracks()[0];
+      visor.pista = visor.lienzo.captureStream(FPS_CAPTURA).getVideoTracks()[0];
       nuestras.add(visor.pista);
       visores.set(clave, visor);
     }
@@ -958,11 +1425,9 @@ function iniciarSquad() {
     g.imageSmoothingQuality = 'high';
   }
 
-  // El desconocido se lleva dos tercios de la pantalla (a la izquierda, o arriba en vertical) y el
-  // grupo, el resto. Los huecos son fijos para que la pantalla no salte cada vez que cambia de
-  // persona. El grupo es el mismo lienzo que recibe el desconocido, así que lo que ves es exactamente
-  // cómo os ve; cada uno lleva su nombre.
-  const PARTE_DESCONOCIDO = { h: 0.66, v: 0.66 };
+  // Como la pantalla del anfitrión en Ome.tv: dos cajas iguales, el desconocido a la izquierda (o arriba en vertical) y el
+  // grupo en la otra. Los huecos son fijos para que la pantalla no salte cada vez que cambia de persona. El grupo es el
+  // mismo lienzo que recibe el desconocido, así que lo que ves es exactamente cómo os ve; cada uno lleva su nombre.
   function pintarVisor(visor, ahora) {
     const { lienzo, g } = visor;
     const k = ESCALAS[techo()];
@@ -976,11 +1441,11 @@ function iniciarSquad() {
     const m = Math.round(Math.min(W, H) * 0.012);
     let zd, zg;
     if (visor.orient === 'h') {
-      const a = Math.round(W * PARTE_DESCONOCIDO.h);
-      zd = [0, 0, a, H];
-      zg = [a + m, 0, W - a - m, H];
+      const a = Math.round((W - m) / 2), alto = Math.min(H, Math.round(a / FORMA)), y = Math.round((H - alto) / 2);
+      zd = [0, y, a, alto];
+      zg = [a + m, y, W - a - m, alto];
     } else {
-      const a = Math.round(H * PARTE_DESCONOCIDO.v);
+      const a = Math.round((H - m) / 2);
       zd = [0, 0, W, a];
       zg = [0, a + m, W, H - a - m];
     }
@@ -1000,16 +1465,12 @@ function iniciarSquad() {
     });
   }
 
-  // Como contener, pero acercando hasta un 40 % para llenar más su hueco: recorta un poco por los lados
-  // (o por arriba y abajo, centrado en la cara) en vez de dejar bandas negras grandes.
+  // El desconocido llena su caja recortado por el centro, igual que lo ve el anfitrión en Ome.tv.
   function encuadrar(g, v, x, y, w, h) {
     const vw = v.videoWidth, vh = v.videoHeight;
     if (!vw || !vh) return;
-    const k = Math.min(Math.max(w / vw, h / vh), Math.min(w / vw, h / vh) * 1.4);
-    const dw = Math.min(w, vw * k), dh = Math.min(h, vh * k);
-    const sw = dw / k, sh = dh / k;
-    const sy = Math.min(vh - sh, Math.max(0, vh * ALTURA_CARA - sh / 2));
-    g.drawImage(v, (vw - sw) / 2, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    const k = Math.max(w / vw, h / vh), sw = w / k, sh = h / k;
+    g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, x, y, w, h);
   }
 
   // El hueco del desconocido. Al aparecer, su vídeo entra fundiéndose sobre el cargador; al irse, el
@@ -1125,6 +1586,7 @@ function iniciarSquad() {
     const hay = !!desconocido.video && v.videoWidth > 0 && v.readyState >= 2;
     if (hay !== fundido.hay) fundido = { hay, desde: t0 };
     pintarSalida();
+    for (const { lienzo, g } of tapas.values()) g.drawImage(salida.lienzo, 0, 0, lienzo.width, lienzo.height);
     for (const visor of visores.values()) pintarVisor(visor, t0);
     const t1 = performance.now();
     if (clip) turnoClip(t0, t1 - t0);
@@ -1580,7 +2042,8 @@ function iniciarSquad() {
   }
 
   async function crearGrupo(reanudar) {
-    if (grupo || preparando) return;
+    if (grupo || preparando || parado) return;
+    if (Date.now() - planLeido > 60000) cargarPlan();   // por si se ha parado con la página ya abierta
     preparando = true;
     error = '';
     // El audio hay que crearlo dentro del toque; en iPhone no arranca después de un await.
@@ -1594,6 +2057,7 @@ function iniciarSquad() {
       ligero = esMovil();
       reiniciarCarga();
       await subirResolucion();
+      if (parado) throw new Error('parado');
       vistoDesconocido = false;
       crearSalida();
       mezcla.fuente('yo', real.audio);
@@ -1613,9 +2077,10 @@ function iniciarSquad() {
       if (desconocido.video && !enVuelo) aviso = t.yaHablabas;
       abrirCartero();
     } catch (e) {
-      error = e && e.name === 'NotAllowedError' ? t.sinPermiso : t.sinCamara;
+      error = parado ? '' : e && e.name === 'NotAllowedError' ? t.sinPermiso : t.sinCamara;
       deshacerSalida();
       grupo = null;
+      if (parado) soltarReal();
     } finally {
       preparando = false;
       pintarPanel();
@@ -1679,14 +2144,18 @@ function iniciarSquad() {
     convertirSitio(false);
     deshacerSalida();
     grupo = null;
+    juntosGrupo = 0;
     aviso = '';
     if (motivo === 'agotado') pausado = { desde: Date.now(), extra: plan.extra };
     else { pausado = null; guardar(null); }
-    // Si ome.tv no estaba usando la cámara (el grupo se creó antes de pulsar Iniciar), la apagamos.
+    soltarReal();
+    pintarPanel();
+  }
+  // Si ome.tv no estaba usando la cámara (el grupo se creó antes de pulsar Iniciar), la apagamos.
+  function soltarReal() {
     for (const tipo of ['video', 'audio']) {
       if (real[tipo] && !sitioUsa(real[tipo])) { real[tipo].stop(); real[tipo] = null; }
     }
-    pintarPanel();
   }
 
   function abrirCartero() {
@@ -1764,7 +2233,7 @@ function iniciarSquad() {
       t: textosDe(meta.idioma),
       espejo: !!meta.espejo,
       calma: !!meta.calma,
-      regulador: { escala: INICIO, bien: 0, mal: 0, necesarias: 5, cambio: 0, subio: false },
+      regulador: { escala: Math.max(INICIO, techo()), bien: 0, mal: 0, necesarias: 5, cambio: 0, subio: false },
       camara: true,
       silenciado: false,
       estado: 'conectando',
@@ -1835,37 +2304,56 @@ function iniciarSquad() {
 
   // Regulador: cada 2 s mira a cuántos fps le sale el vídeo a cada amigo. Si va sobrado 10 s sube un
   // escalón, y si dos veces seguidas no llega (o el procesador no da abasto), baja uno. Todos empiezan
-  // en 960×540: en el ordenador se puede subir a 1280×720 y, si no da abasto, bajar a 640×360. Al
+  // en 640×360 y suben a 960×540 (y a 1280×720 con Pro) de uno en uno y solo si al ordenador le sobra: si se
+  // les deja 960×540 de entrada, el navegador salta a ese tamaño con todos a la vez a los 15 segundos y un
+  // ordenador justo se queda congelado medio minuto. Al
   // navegador se le pide que mantenga los fps y baje antes la nitidez: un vídeo a saltos es lo que se
-  // nota como lag. Solo en el escalón más bajo puede ceder también fps; si no, un ordenador justo de
-  // potencia se satura codificando y se le traba hasta Ome.tv al anfitrión.
+  // nota como lag. Solo en el escalón más bajo y con el equipo ya apurado (nivel de carga 2 o más) puede ceder
+  // también fps (de entrada no: el navegador arrancaba a 10 fps); si no, un ordenador justo de potencia se satura codificando y se le traba hasta Ome.tv al anfitrión.
   //
   // Modo móvil: con el anfitrión en el móvil todo cuesta más. La subida (datos móviles o el wifi del
   // móvil) no aguanta tres vídeos de 2,5 Mbps, y la CPU y la batería tampoco. A cada amigo se le envía
   // entre 960×540 y 640×360, a 20 fps y la mitad de bitrate, y se les pide que manden su cámara más
   // ligera (el móvil tiene que descodificar tres a la vez).
   const ESCALAS = [1, 0.75, 0.5];
-  const INICIO = 1;
+  const INICIO = 2;
+  // Subir a un amigo a 960×540 multiplica por más de dos lo que cuesta codificarle: solo si cada fotograma de
+  // ahora sale en menos de MS_PARA_SUBIR, no se pierde ninguno y no se ha subido a otro hace nada.
+  const MS_PARA_SUBIR = 6;
+  let ultimaSubida = 0;
+  const sobraParaSubir = (r) => Date.now() - ultimaSubida > 8000 && carga.mal === 0 && carga.logrado >= 0.95 && r.msCodificar != null && r.msCodificar <= MS_PARA_SUBIR;
   // 1280×720 para tus amigos (HD) es de Pro, y solo en el ordenador.
-  const techo = () => (ligero || !plan.pro ? 1 : 0);
+  const techo = () => (nivel().reducido ? 2 : ligero || !plan.pro ? 1 : 0);
   const suelo = () => 2;
-  // Con el anfitrión en el móvil, el dibujo se adapta a lo que da el teléfono: si dibujar un fotograma
-  // se come más de un tercio del hilo principal (o los tics llegan tarde), baja a 15, 12 o 10 fps antes
-  // de que se quede pillado; cuando va sobrado de verdad, sube. Es lo único que no se puede saber de
-  // antemano: un móvil de gama alta aguanta 20 fps y uno justo, no.
-  const FPS_LIGERO = [20, 15, 12, 10];
-  // Qué parte del periodo puede ir en dibujar antes de bajar al nivel siguiente. De 20 a 15 fps vale el
-  // 40 % (con la CPU frenada 6×, dibujar es ~0,5 del periodo y bajar a 15 fps reduce el retraso de los
-  // tics de 18 a 4 ms; a 4×, ~0,3, y 20 fps se sostienen sin tirones); de ahí para abajo cada escalón
-  // gana poco y cuesta 3-5 fps, así que solo se baja con una sobrecarga clara.
-  const BAJAR_CON = [0.4, 0.5, 0.6, 1];
+  // Lo que se dibuja se adapta a lo que da el dispositivo del anfitrión, sea un móvil o un ordenador justo.
+  // Primero se bajan píxeles (la imagen del grupo, la pantalla de los amigos a 640×360 y sus cámaras a
+  // 640×480: en celdas de un cuarto apenas se nota) y solo después fotogramas, que es lo que se nota como
+  // lag. Cuando va sobrado de verdad, vuelve a subir. `lado`: el lado largo de lo que recibe Ome.tv.
+  const NIVELES = {
+    movil: [{ fps: 20, lado: 960 }, { fps: 20, lado: 800, reducido: true }, { fps: 15, lado: 800, reducido: true }, { fps: 12, lado: 640, reducido: true }],
+    pc: [{ fps: FPS, lado: 1280 }, { fps: FPS, lado: 960, reducido: true }, { fps: 20, lado: 800, reducido: true }, { fps: 15, lado: 640, reducido: true }],
+  };
+  // Qué parte del periodo puede ir en dibujar antes de bajar al nivel siguiente. Cuanto más abajo, menos se
+  // gana al bajar, así que solo se baja con una sobrecarga clara.
+  // En el ordenador se aguanta más: si aun así dibuja todos los fotogramas, no hay por qué quitarle ninguno
+  // (que no llega a tiempo se ve en los que se pierden, no en lo que tarda).
+  const BAJAR_CON = { movil: [0.4, 0.45, 0.6, 1], pc: [0.6, 0.75, 0.85, 1] };
+  const bajarCon = (n) => BAJAR_CON[ligero ? 'movil' : 'pc'][n];
   const SUBIR_CON = 0.9; // sube si arriba seguiría un 10 % por debajo del punto en el que volvería a bajar
   let nivelCarga = 0;
-  const fpsGrupo = () => (ligero ? FPS_LIGERO[nivelCarga] : FPS);
-  const fpsTecho = () => (ligero ? FPS_LIGERO[0] : FPS);
+  const niveles = () => (ligero ? NIVELES.movil : NIVELES.pc);
+  const nivel = () => niveles()[nivelCarga];
+  const fpsGrupo = () => nivel().fps;
+  const fpsTecho = () => niveles()[0].fps;
+  // Un ordenador con cuatro procesadores o menos empieza en el nivel 1: el arranque es lo que más cuesta y
+  // es donde se congelaba.
+  const equipoJusto = () => !ligero && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4);
+  // Y del nivel 1 no pasa: arriba, Ome.tv acaba enviando 1280×720 a los 20 segundos y un ordenador así se hunde (de 17 a 9
+  // fotogramas por segundo con un solo amigo, medido el 29/12). De 960 a 1280 apenas se nota; los tirones, sí.
+  const nivelMejor = () => (equipoJusto() ? 1 : 0);
   const kbpsVisor = (escala) => (ligero ? [0, 1100, 700] : [KBPS_VISOR, 1600, 800])[escala];
-  const degradacion = (escala) => (escala === suelo() ? 'balanced' : 'maintain-framerate');
-  const limitarVisor = (sender, escala) => SquadSenal.limitarVideo(sender, kbpsVisor(escala), ligero ? fpsTecho() : FPS_VISOR, degradacion(escala), ESCALAS[techo()] / ESCALAS[escala]);
+  const degradacion = (escala) => (escala === suelo() && nivelCarga >= 2 ? 'balanced' : 'maintain-framerate');
+  const limitarVisor = (sender, escala) => SquadSenal.limitarVideo(sender, kbpsVisor(escala), Math.round((ligero ? fpsTecho() : FPS_VISOR) * MARGEN_FPS), degradacion(escala), ESCALAS[techo()] / ESCALAS[escala]);
   async function regular() {
     for (const inv of invitados.values()) {
       if (inv.estado !== 'conectado' || !inv.visor || Date.now() - inv.conectadoEn < 10000) continue;
@@ -1887,9 +2375,15 @@ function iniciarSquad() {
         if (fps === null) continue;
       }
       const limite = envio.qualityLimitationReason || 'none';
+      // Lo que tarda de media en codificar un fotograma desde la última vez. Safari no lo da: se queda en 0 y no frena.
+      const cod = { n: envio.framesEncoded || 0, s: envio.totalEncodeTime || 0 };
+      if (r.codificado && cod.n > r.codificado.n) r.msCodificar = ((cod.s - r.codificado.s) * 1000) / (cod.n - r.codificado.n);
+      r.codificado = cod;
       const antes = r.escala;
-      if (fps < (ligero ? fpsGrupo() * 0.6 : 14) || limite === 'cpu') {
+      if (fps < fpsGrupo() * 0.6 || limite === 'cpu') {
         r.bien = 0;
+        // Ya va a lo mínimo y el procesador sigue sin llegar: que lo note el regulador de carga.
+        if (r.escala >= suelo() && limite !== 'bandwidth') carga.codificaMal = ahora;
         if (++r.mal >= 2 && ahora - r.cambio > 4000 && r.escala < suelo()) {
           // Si acabamos de subir y no ha aguantado, la próxima subida espera el doble.
           if (r.subio && ahora - r.cambio < 12000) r.necesarias = Math.min(30, r.necesarias * 2);
@@ -1898,9 +2392,10 @@ function iniciarSquad() {
         }
       } else {
         r.mal = 0;
-        if (fps >= (ligero ? fpsGrupo() * 0.9 : 20) && limite === 'none') {
-          if (++r.bien >= r.necesarias && r.escala > techo()) {
+        if (fps >= fpsGrupo() * 0.85 && limite === 'none') {
+          if (++r.bien >= r.necesarias && r.escala > techo() && sobraParaSubir(r)) {
             r.escala--;
+            ultimaSubida = ahora;
             r.subio = true;
           }
         } else {
@@ -1916,25 +2411,69 @@ function iniciarSquad() {
   }
   setInterval(() => { if (grupo) regular().catch(() => {}); }, 2000);
 
-  // Regulador de carga (solo móvil): cada segundo mira cuánto del periodo se va en dibujar y con cuánto
-  // retraso llegan los tics. Dos segundos seguidos apurado (ver BAJAR_CON): baja un nivel. Sube un nivel tras 8 segundos
-  // sobrado de verdad a los fps de arriba, y si lo que subió no aguanta, la próxima subida espera el doble.
-  const carga = { mal: 0, bien: 0, necesarias: 8, cambio: 0, relajada: 0, gracia: 0, subio: false, lagMs: 0 };
+  // Regulador de carga: cada segundo mira cuánto del periodo se va en dibujar, con cuánto retraso llegan
+  // los tics y cuántos fotogramas de los que tocaban se han dibujado de verdad (en un ordenador justo los
+  // codificadores se comen el procesador: dibujar es rápido, pero la página no llega a tiempo). Dos segundos seguidos
+  // apurado (ver BAJAR_CON): baja un nivel. Sube un nivel tras 8 segundos
+  // sobrado de verdad a los fps de arriba, y si lo que subió no aguanta, la próxima subida espera el doble; si
+  // falla dos veces, no se vuelve a intentar en 5 minutos: cada intento es un tirón para todos.
+  const carga = { mal: 0, bien: 0, necesarias: 8, cambio: 0, relajada: 0, gracia: 0, subio: false, lagMs: 0, medido: 0, dibujados: 0, logrado: 1, codificaMal: 0, fallos: 0 };
   // Durante unos segundos tras crear el grupo, conectar a un amigo o cambiar de nivel, el retraso de los
   // tics no cuenta: arrancan codificadores y descodificadores y es un pico, no carga sostenida. Con el
   // desconocido no: se salta cada pocos segundos y la gracia sería permanente; su coste se ve en msDibujo.
   function darGracia(ms) { carga.gracia = Math.max(carga.gracia, Date.now() + ms); }
   function reiniciarCarga() {
-    nivelCarga = 0;
+    nivelCarga = nivelMejor();
     msDibujo = 0;
     tics.lagSuma = tics.lagN = 0;
-    Object.assign(carga, { mal: 0, bien: 0, necesarias: 8, cambio: 0, relajada: 0, gracia: 0, subio: false, lagMs: 0 });
+    Object.assign(carga, { mal: 0, bien: 0, necesarias: 8, cambio: 0, relajada: 0, gracia: 0, subio: false, lagMs: 0, medido: 0, dibujados: tics.dibujados, logrado: 1, codificaMal: 0, fallos: 0 });
     darGracia(3000);
   }
+  // Al cambiar de nivel cambia el tamaño de la pantalla de los amigos y lo que se les pide a sus cámaras.
+  function ajustarAmigos() {
+    for (const inv of invitados.values()) {
+      const r = inv.regulador;
+      r.escala = Math.max(r.escala, techo());
+      r.cambio = Date.now();
+      r.bien = r.mal = 0;
+      const sender = inv.enlace.pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+      if (sender && inv.estado === 'conectado') limitarVisor(sender, r.escala);
+    }
+    avisarCalidad();
+  }
+  // Cuántos de los fotogramas del desconocido que llegan se te enseñan de verdad. Es lo que notas tú: en un ordenador justo
+  // se dibuja y se envía todo a tiempo y, aun así, el desconocido va a tirones porque al navegador no le da para enseñarlo.
+  const visto = { parte: null, mal: 0, desde: 0, video: null, llegan: 0, vistos: 0, t: 0, contando: false };
+  function contarVistos() {
+    const v = medios.desconocido;
+    if (visto.contando || !v.requestVideoFrameCallback) return;
+    visto.contando = true;
+    const uno = () => { visto.vistos++; if (salida) v.requestVideoFrameCallback(uno); else visto.contando = false; };
+    v.requestVideoFrameCallback(uno);
+  }
+  async function mirarDesconocido() {
+    const pista = desconocido.video;
+    if (!salida || !pista || document.visibilityState !== 'visible') { visto.video = null; visto.parte = null; visto.mal = 0; return; }
+    contarVistos();
+    const receptor = [...pcsSitio].filter((pc) => !cerrada(pc)).flatMap((pc) => pc.getReceivers()).find((r) => r.track === pista);
+    if (!receptor) return;
+    let llegan = null;
+    (await receptor.getStats()).forEach((s) => { if (s.type === 'inbound-rtp') llegan = s.framesReceived; });
+    if (typeof llegan !== 'number') return;
+    const ahora = Date.now(), nuevos = llegan - visto.llegan;
+    if (visto.video === pista && ahora - visto.t < 4000 && nuevos >= 20) {
+      visto.parte = (visto.vistos - visto.vistosAntes) / nuevos;
+      visto.mal = visto.parte < 0.6 ? visto.mal + 1 : 0;
+      if (visto.mal >= 2) visto.desde = ahora;
+    } else if (visto.video !== pista) { visto.parte = null; visto.mal = 0; }
+    Object.assign(visto, { video: pista, llegan, vistosAntes: visto.vistos, t: ahora });
+  }
+  setInterval(() => { mirarDesconocido().catch(() => {}); }, 2000);
+
   function vigilarCarga() {
-    if (!ligero || !grupo || !reloj) return;
+    if (!grupo || !reloj) return;
     // Con la pestaña en segundo plano (el anfitrión salió a otra app) el parón no es carga.
-    if (document.visibilityState !== 'visible') { tics.lagSuma = tics.lagN = 0; carga.mal = carga.bien = 0; return; }
+    if (document.visibilityState !== 'visible') { tics.lagSuma = tics.lagN = 0; carga.medido = 0; carga.mal = carga.bien = 0; return; }
     const ahora = Date.now();
     // Sin ningún tic en el último segundo, la página estuvo bloqueada entero. Los 3 primeros segundos
     // tras crear el grupo o cambiar de nivel el retraso no cuenta: es el arranque (el reloj, la
@@ -1945,30 +2484,44 @@ function iniciarSquad() {
     tics.lagSuma = tics.lagN = 0;
     carga.lagMs = lagBruto;
     // Si lleva un minuto sin cambiar de nivel, la espera para volver a subir se relaja a la mitad.
-    if (ahora - Math.max(carga.cambio, carga.relajada) > 60000 && carga.necesarias > 8) {
+    if (ahora - Math.max(carga.cambio, carga.relajada) > 60000 && carga.subio) carga.fallos = 0; // la subida ha aguantado
+    if (ahora - Math.max(carga.cambio, carga.relajada) > 60000 && carga.necesarias > 8 && carga.fallos < 2) {
       carga.necesarias = Math.max(8, carga.necesarias / 2);
       carga.relajada = ahora;
     }
     const periodo = 1000 / fpsGrupo();
-    const apurado = msDibujo > periodo * BAJAR_CON[nivelCarga] || lag > periodo * 0.6;
+    // Fotogramas dibujados frente a los que tocaban desde la última vez.
+    const tocaban = carga.medido ? (ahora - carga.medido) / periodo : 0;
+    carga.logrado = tocaban ? Math.min(1, (tics.dibujados - carga.dibujados) / tocaban) : 1;
+    carga.medido = ahora;
+    carga.dibujados = tics.dibujados;
+    const seCome = !enGracia && (carga.logrado < 0.75 || ahora - carga.codificaMal < 3000);
+    // Por el desconocido solo se baja hasta el nivel 2: más abajo pierden fluidez los amigos y él apenas gana.
+    const seTraba = !enGracia && nivelCarga < 2 && ahora - visto.desde < 2500;
+    const apurado = msDibujo > periodo * bajarCon(nivelCarga) || lag > periodo * 0.6 || seCome || seTraba;
     const cambiar = (n) => {
       nivelCarga = n;
       reloj.ritmo(fpsGrupo());
+      ajustarAmigos();
+      carga.medido = 0;
+      carga.codificaMal = 0;
       carga.cambio = ahora;
       carga.mal = carga.bien = 0;
       darGracia(3000);
     };
     if (apurado) {
       carga.bien = 0;
-      if (++carga.mal >= 2 && nivelCarga < FPS_LIGERO.length - 1) {
-        if (carga.subio && ahora - carga.cambio < 30000) carga.necesarias = Math.min(64, carga.necesarias * 2);
+      if (++carga.mal >= 2 && nivelCarga < niveles().length - 1) {
+        if (carga.subio && ahora - carga.cambio < 30000) carga.necesarias = ++carga.fallos >= 2 ? 300 : Math.min(64, carga.necesarias * 2);
+        // Si lo que falta es procesador, arriba volvería a congelarse: que no se pruebe tan pronto.
+        else if (seCome || seTraba) carga.necesarias = Math.max(carga.necesarias, 30);
         carga.subio = false;
         cambiar(nivelCarga + 1);
       }
     } else {
       carga.mal = 0;
-      const arriba = FPS_LIGERO[nivelCarga - 1];
-      if (nivelCarga > 0 && msDibujo < (1000 / arriba) * BAJAR_CON[nivelCarga - 1] * SUBIR_CON && lag < (1000 / arriba) * 0.2) {
+      const arriba = nivelCarga > nivelMejor() ? niveles()[nivelCarga - 1].fps : 0;
+      if (arriba && msDibujo < (1000 / arriba) * bajarCon(nivelCarga - 1) * SUBIR_CON && lag < (1000 / arriba) * 0.2 && carga.logrado > 0.9 && (visto.parte === null || visto.parte >= 0.7)) {
         if (++carga.bien >= carga.necesarias) { carga.subio = true; cambiar(nivelCarga - 1); }
       } else {
         carga.bien = 0;
@@ -2023,11 +2576,11 @@ function iniciarSquad() {
   // todos). En el ordenador, con un solo amigo su celda es la mitad de la imagen y va en HD; con dos o
   // tres, su celda es un cuarto y con 960×540 basta: menos que descodificar y menos subida para él.
   function avisarCalidad() {
-    const nivel = ligero ? 'ligera' : invitados.size >= 2 ? 'media' : 'alta';
+    const pedida = ligero || nivel().reducido ? 'ligera' : invitados.size >= 2 ? 'media' : 'alta';
     for (const inv of invitados.values()) {
-      if (inv.calidad === nivel || !inv.control || inv.control.readyState !== 'open') continue;
-      inv.calidad = nivel;
-      enviarA(inv, { tipo: 'calidad', nivel });
+      if (inv.calidad === pedida || !inv.control || inv.control.readyState !== 'open') continue;
+      inv.calidad = pedida;
+      enviarA(inv, { tipo: 'calidad', nivel: pedida });
     }
   }
 
@@ -2177,7 +2730,7 @@ function iniciarSquad() {
   const idioma = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
   async function llamarApi(ruta, extra = {}) {
     await puenteListo;
-    const cuerpo = { dispositivo: dispositivo(), correo: correoGuardado(), ...extra };
+    const cuerpo = { dispositivo: dispositivo(), correo: correoGuardado(), version: VERSION, movil: esMovil(), ...extra };
     if (!cuerpo.correo) delete cuerpo.correo;
     // text/plain para que el navegador no tenga que preguntar antes (CORS sin petición previa).
     const r = await fetch(API + ruta, { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', headers: { 'content-type': 'text/plain' } });
@@ -2188,6 +2741,8 @@ function iniciarSquad() {
   // enviados: los segundos de este latido, que el servidor ya ha sumado.
   function aplicar(d, enviados = 0) {
     const eraPro = plan.pro;
+    planLeido = Date.now();
+    ponerParada(d.pausa === true);
     gasto = Math.max(0, gasto - enviados);
     Object.assign(plan, { pendientes: Array.isArray(d.pendientes) ? d.pendientes : [], pro: !!d.pro, plan: d.plan || null, hasta: d.hasta || 0, fin: d.fin || 0, renueva: d.renueva !== false, gestion: typeof d.gestion === 'string' ? d.gestion : '', cuenta: !!d.cuenta, dia: d.dia || hoy(), restantes: d.restantes, limite: d.limite, extra: !!d.extra, cada: d.cada || 120, error: d.error || '' });
     if (restantes() > 60) {
@@ -2221,6 +2776,15 @@ function iniciarSquad() {
     if (reciente && leerGuardado()) crearGrupo(true);
   }
   document.addEventListener('visibilitychange', seguirTrasPausa);
+  // Cada 5 minutos, con grupo o en pausa: Pro no manda latidos, y así también se entera de una parada (o de que ha acabado).
+  let planLeido = 0, avisadoVuelta = false, quiereAviso = false;
+  setInterval(() => { if ((grupo || (parado && !document.hidden)) && Date.now() - planLeido > 290000) cargarPlan(); }, 30000);
+  // El correo de la cuenta, para avisar si SquadMeet se para o cuando vuelve. Solo si lo pide.
+  async function avisame(si) {
+    quiereAviso = si;
+    try { aplicar(await llamarApi('avisame', { si, idioma: lengua })); if (parado && si) avisadoVuelta = true; } catch { quiereAviso = !si; }
+    pintarPanel();
+  }
   async function cargarPlan() {
     await puenteListo;
     try {
@@ -2252,6 +2816,7 @@ function iniciarSquad() {
       cargarPlan();
     }
     const conectados = [...invitados.values()].filter((i) => i.estado === 'conectado').length;
+    if (grupo && conectados) juntosParaValorar(dt);
     const debe = !!grupo && !plan.pro && conectados > 0;
     if (debe) gasto += dt;
     if (debe !== contando) {
@@ -2280,6 +2845,36 @@ function iniciarSquad() {
     }
     actualizarReloj();
   }, 1000);
+
+  // ── Reseña en la tienda ───────────────────────────────────────────────────────
+  // Tras el primer grupo de 10 minutos, a todos por igual (Google no permite premiar ni elegir). Sale en el inicio del
+  // panel, sin grupo: al terminarlo o, si se cerró la pestaña, la próxima vez. Quien la cierra la ve una vez más, a los 14 días;
+  // quien no la toca en 3 días distintos cuenta como que la ha cerrado.
+  const CLAVE_VALORAR = 'squadmeet:valorar', SEG_VALORAR = 600, OTRA_VEZ = 14 * 86400000;
+  const URL_VALORAR = 'https://chromewebstore.google.com/detail/hnmjiheaaadglbiocheafgeiecooibji/reviews';
+  const leerValorar = () => { try { return JSON.parse(localStorage.getItem(CLAVE_VALORAR)) || {}; } catch { return {}; } };
+  const guardarValorar = (v) => { try { localStorage.setItem(CLAVE_VALORAR, JSON.stringify(v)); } catch {} };
+  let juntosGrupo = 0;
+  function juntosParaValorar(dt) {
+    if (!DE_TIENDA || juntosGrupo >= SEG_VALORAR) return;
+    juntosGrupo += dt;
+    if (juntosGrupo >= SEG_VALORAR) { const v = leerValorar(); if (!v.toca) guardarValorar({ ...v, toca: Date.now() }); }
+  }
+  function cerrarValorar(hecho) {
+    const v = leerValorar(), veces = (v.veces || 0) + 1;
+    guardarValorar(hecho || veces > 1 ? { toca: 1, fin: true } : { toca: Date.now() + OTRA_VEZ, veces });
+  }
+  function bloqueValorar() {
+    if (!DE_TIENDA || grupo || esMovil()) return '';
+    let v = leerValorar();
+    if (!v.toca || v.fin || Date.now() < v.toca) return '';
+    if (v.dia !== hoy()) {
+      if ((v.dias || 0) >= 3) { cerrarValorar(false); return ''; }
+      guardarValorar(v = { ...v, dia: hoy(), dias: (v.dias || 0) + 1 });
+      medir('valorar-sale');
+    }
+    return `<div class="valorar"><p>${t.valoraTexto}</p><button class="boton secundario" data-accion="valorar">${t.valoraSi}</button><button class="boton enlace-texto" data-accion="valorar-no">${t.valoraNo}</button></div>`;
+  }
 
   function pausarPorTiempo() {
     cortarAlSiguiente = false;
@@ -2373,12 +2968,25 @@ function iniciarSquad() {
     pintarPanel();
   }
 
-  // Comprar: hay que estar en la cuenta (si no, primero «Entrar»). Se abre ya una ventana (dentro del clic, o el
+  // Comprar: con la cuenta o, la primera vez, con solo el correo (al pagar, este navegador entra en ella). Si ese
+  // correo ya tiene cuenta, antes se entra con el código. Se abre ya una ventana (dentro del clic, o el
   // navegador la bloquearía) y, cuando nuestro servidor crea el pago en Whop (con esta cuenta pegada), se
   // lleva allí. Whop avisa del pago al servidor y este panel, que lo pregunta cada 5 s, pasa a Pro.
   let urlPago = '';
   async function pagar(cual) {
-    if (!plan.cuenta || !correoGuardado()) { planPendiente = cual; vista = 'entrar'; mensajeClave = ''; pintarPanel(); const c = raiz.querySelector('[data-conservar="correo"]'); if (c) c.focus(); return; }
+    let nuevo = '';
+    if (!plan.cuenta || !correoGuardado()) {
+      const campo = raiz.querySelector('[data-conservar="correo"]');
+      nuevo = ((campo || {}).value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nuevo)) {
+        mensajeClave = t.errores.correo;
+        pintarPanel();
+        const c = raiz.querySelector('[data-conservar="correo"]');
+        if (c) c.focus();
+        return;
+      }
+      correoPedido = nuevo;
+    }
     planPendiente = '';
     planComprado = cual;
     const ventana = window.open('', '_blank');
@@ -2389,14 +2997,18 @@ function iniciarSquad() {
     urlPago = '';
     pintarPanel();
     try {
-      const d = await llamarApi('comprar', { plan: cual, idioma });
+      const d = await llamarApi('comprar', { plan: cual, idioma, ...(nuevo ? { correo: nuevo } : {}) });
       if (!d.url) throw new Error('pago');
+      if (nuevo) guardarCorreo(nuevo);
       urlPago = d.url;
       if (ventana) ventana.location.href = d.url; else window.open(d.url, '_blank');
       pintarPanel();
     } catch (e) {
       if (ventana) ventana.close();
+      // Ese correo ya tiene cuenta: se le manda el código y, al entrar, vuelve a los planes.
+      if (nuevo && e.message === 'cuenta') { planPendiente = cual; vista = 'entrar'; pedirCodigo(); return; }
       vista = 'muro';
+      if (e.message === 'pausa') { vista = ''; cargarPlan(); return; }
       mensajeClave = t.errores[e.message] || t.errores.pago;
       pintarPanel();
     }
@@ -2662,6 +3274,8 @@ a.boton.oscuro { color: var(--papel); }
 .muro h2 { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; }
 .planes-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .planes-mini:has(> :only-child) { grid-template-columns: 1fr; }
+.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.casilla input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--tinta); cursor: pointer; }
 .muro label.nota { margin-bottom: -4px; font-weight: 700; }
 .cargando { width: 26px; height: 26px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: girar .9s linear infinite; align-self: center; opacity: .7; }
 @keyframes girar { to { transform: rotate(1turn); } }
@@ -2767,6 +3381,8 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
 .linea-cuenta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 5px; margin-top: 2px; }
 .linea-cuenta .correo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--tinta-2); }
 .linea-cuenta .enlace-texto { height: auto; margin: 0; padding: 0; font-size: 12.5px; color: inherit; cursor: pointer; }
+.valorar { display: grid; gap: 8px; padding: 11px 12px; border: 2.5px solid var(--tinta); border-radius: 13px; background: #fff; }
+.valorar p { margin: 0; font-size: 13.5px; }
 `;
 
   let anfitrion, raiz, vozAlta, plegado = false, copiado = false;
@@ -2803,6 +3419,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     });
     raiz.addEventListener('input', (e) => {
       if (e.target.matches('.vol')) cambiarVolumen(Number(e.target.value));
+      if (e.target.matches('[data-avisame]')) avisame(e.target.checked);
       if (e.target.matches('[data-conservar="codigo"]') && e.target.value.replace(/\D/g, '').length === 6) verificarCodigo(e.target.value);
     });
     raiz.addEventListener('pointerdown', (e) => {
@@ -2985,6 +3602,8 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       cuerpo = `
         <p class="texto"><strong>${t.favoritoListo}</strong> ${t.favoritoSiguiente}</p>
         <a class="boton primario" href="https://ome.tv/">${t.abrirOme}</a>`;
+    } else if (parado) {
+      cuerpo = vistaParada();
     } else if (!grupo && location.hostname === 'm.ome.tv') {
       // La versión para móvil de ome.tv no tiene chat (solo manda a su app): sin la de ordenador no
       // hay nada que hacer, así que se explica cómo activarla.
@@ -3011,6 +3630,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
           ? `<button class="boton primario" data-accion="reanudar" ${preparando ? 'disabled' : ''}>${preparando ? t.preparando : t.reanudar}</button>
              <button class="boton enlace-texto" data-accion="crear" ${preparando ? 'disabled' : ''}>${t.crearNuevo}</button>`
           : `<button class="boton primario" data-accion="crear" ${preparando ? 'disabled' : ''}>${preparando ? t.preparando : t.crear}</button>`}
+        ${bloqueValorar()}
         ${bloquePlan()}`;
     } else {
       const filas = [`<li class="persona"><span class="avatar" style="background:${COLORES[0]}">${t.tu}</span><span class="nombre">${t.tu}<small class="estado">${t.anfitrion}</small></span><button class="icono-btn" data-accion="espejo" aria-pressed="${espejoYo}" aria-label="${t.invertir}" title="${t.invertir}">${ICONOS.espejo}</button></li>`];
@@ -3120,7 +3740,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     if (plan.plan === 'mensual') {
       return `<div class="pase ${plan.renueva ? '' : 'acaba'}">
         <p class="nota">${plan.renueva ? t.proActivo('mensual', plan.fin || plan.hasta, true) : `<b>${t.proActivo('mensual', plan.fin || plan.hasta, false)}</b>`}</p>
-        ${plan.gestion ? `<a class="mas" href="${esc(plan.gestion)}" target="_blank" rel="noopener">${t.gestionar}</a>` : ''}
+        ${plan.gestion ? `<a class="mas" href="${esc(SITIO + t.cuentaRuta)}" target="_blank" rel="noopener">${t.gestionar}</a>` : ''}
         ${plan.renueva ? '' : `<button class="mas" data-accion="muro">${t.volverSuscribir}</button>`}
       </div>${lineaCuenta()}`;
     }
@@ -3144,13 +3764,24 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       <button class="boton secundario" data-accion="pagar" data-plan="mensual">${t.ofertaMes}</button>`;
   }
   setInterval(() => { if (raiz && raiz.querySelector('.oferta') && minutosOferta() !== ofertaPintada) pintarPanel(); }, 5000);
+  function vistaParada() {
+    const correo = plan.cuenta && correoGuardado();
+    return `<div class="muro">
+      <h2>${t.pausaTitulo}</h2>
+      <p class="texto">${t.pausaTexto}</p>
+      ${plan.pro ? `<p class="texto">${plan.plan === 'mensual' ? t.pausaMes : t.pausaSiempre}</p>` : ''}
+      ${!correo ? '' : avisadoVuelta ? `<p class="exito">${t.avisameHecho(esc(correo))}</p>` : `<button class="boton primario" data-accion="avisame">${t.avisameVuelta}</button>`}
+      ${EN_EXTENSION ? `<p class="nota">${t.pausaNota}</p>` : ''}
+    </div>`;
+  }
   function vistaMuro() {
     // Pagar en Whop (con la cuenta; si no hay, primero se entra) y Pro se activa solo.
     const planes = [
-      `<button class="boton oscuro plan-mini" data-accion="pagar" data-plan="siempre"><b>${t.proSiempre}</b><small>${t.proSiempreSub}</small></button>`,
+      `<button class="boton oscuro plan-mini" data-accion="pagar" data-plan="siempre"><b>${t.proSiempreEnero}</b><small>${t.proSiempreSub}</small></button>`,
       `<button class="boton primario plan-mini" data-accion="pagar" data-plan="mensual"><b>${t.proMensual}</b><small>${t.proMensualSub}</small></button>`,
     ].join('');
-    const campoCorreo = `<p class="nota">${plan.cuenta && correoGuardado() ? t.pagarasCon(esc(correoGuardado())) : t.entraParaComprar}</p>${mensajeClave ? `<p class="error">${esc(mensajeClave)}</p>` : ''}`;
+    const campo = `<div class="fila-clave"><input class="campo" data-conservar="correo" type="email" inputmode="email" value="${esc(correoPedido || correoGuardado())}" placeholder="${esc(t.correoPlaceholder)}" aria-label="${esc(t.correoPlaceholder)}" autocomplete="email" spellcheck="false"></div>`;
+    const campoCorreo = `<p class="nota">${plan.cuenta && correoGuardado() ? t.pagarasCon(esc(correoGuardado())) : t.entraParaComprar}</p>${plan.cuenta && correoGuardado() ? '' : campo}${mensajeClave ? `<p class="error">${esc(mensajeClave)}</p>` : ''}`;
     const agotadoHoy = sinTiempo(), oferta = minutosOferta() >= 0;
     const invitar = plan.extra || plan.pro ? '' : `<button class="boton whatsapp" data-accion="invitar" data-red="whatsapp">${ICONOS.whatsapp}${t.ganar30}</button>${filaRedes(false)}`;
     const ventajas = `<ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>`;
@@ -3159,7 +3790,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       ${oferta ? '' : invitar + ventajas}
       ${campoCorreo}
       ${oferta ? vistaOferta() : `<div class="planes-mini">${planes}</div>`}
-      <p class="nota">${t.mensualNota}</p>
+      <p class="nota">${t.mensualNota}${plan.cuenta && correoGuardado() ? '' : ` ${t.sinClave}`}</p>
       ${oferta ? ventajas + invitar : ''}
       ${plan.cuenta ? '' : `<button class="boton enlace-texto" data-accion="entrar">${t.yaTienesCuenta}</button>`}
       ${agotadoHoy && !grupo ? '' : `<button class="boton enlace-texto" data-accion="cancelar">${t.cancelar}</button>`}
@@ -3172,7 +3803,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       <p class="texto">${t.bienvenidaTexto}</p>
       <ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>
       <button class="boton primario" data-accion="cancelar">${t.empezar}</button>
-      ${plan.cuenta && correoGuardado() ? `<p class="nota">${t.bienvenidaNota(esc(correoGuardado()))}</p>` : ''}
+      ${plan.cuenta && correoGuardado() ? `<p class="nota">${t.bienvenidaNota(esc(correoGuardado()))}</p><label class="casilla"><input type="checkbox" data-avisame ${quiereAviso ? 'checked' : ''}>${t.avisame}</label>` : ''}
     </div>`;
   }
   function vistaEntrar() {
@@ -3202,7 +3833,8 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
   function vistaEsperando() {
     return `<div class="muro">
       <h2>${t.esperandoTitulo}</h2>
-      <p class="texto">${t.esperandoTexto(esc(correoGuardado()))}</p>
+      <p class="texto">${t.esperandoTexto(esc(plan.cuenta ? correoGuardado() : correoPedido || correoGuardado()))}</p>
+      <p class="nota">${t.sinClaveCon(esc(plan.cuenta ? correoGuardado() : correoPedido || correoGuardado()))}</p>
       <span class="cargando" aria-hidden="true"></span>
       ${urlPago ? `<button class="boton secundario" data-accion="reabrir-pago">${t.reabrirPago}</button>` : ''}
       <button class="boton enlace-texto" data-accion="muro">${t.cancelar}</button>
@@ -3245,6 +3877,9 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     else if (accion === 'pagar') pagar(b.dataset.plan === 'mensual' ? 'mensual' : 'siempre');
     else if (accion === 'reabrir-pago') { if (urlPago) window.open(urlPago, '_blank'); }
     else if (accion === 'cancelar') { vista = ''; planPendiente = ''; pintarPanel(); }
+    else if (accion === 'avisame') avisame(true);
+    else if (accion === 'valorar') { medir('valorar-va'); cerrarValorar(true); window.open(URL_VALORAR, '_blank', 'noopener'); pintarPanel(); }
+    else if (accion === 'valorar-no') { cerrarValorar(false); pintarPanel(); }
     else if (accion === 'salir') salirDeCuenta();
     else if (accion === 'terminar') terminarGrupo();
     else if (accion === 'plegar') { plegado = true; clipAbierto = null; pintarPanel(); }
@@ -3312,8 +3947,9 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     // Para depurar en un dispositivo real desde la consola: __squadmeet.diagnostico()
     diagnostico: () => ({
       msDibujo: +msDibujo.toFixed(1),
-      ticks: { recibidos: tics.recibidos, dibujados: tics.dibujados, saltados: tics.saltados, fps: fpsGrupo(), nivel: nivelCarga, lagMs: Math.round(carga.lagMs), gracia: Date.now() < carga.gracia, espera: carga.necesarias },
+      ticks: { recibidos: tics.recibidos, dibujados: tics.dibujados, saltados: tics.saltados, fps: fpsGrupo(), nivel: nivelCarga, lagMs: Math.round(carga.lagMs), gracia: Date.now() < carga.gracia, espera: carga.necesarias, logrado: +carga.logrado.toFixed(2) },
       codecHardware,
+      parado, ganchos: !!quitar,
       ligero,
       salida: salida ? [salida.lienzo.width, salida.lienzo.height] : null,
       ome: estadoOme(),

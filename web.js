@@ -18,9 +18,10 @@
   const fechaLarga = (t) => new Date(t).toLocaleDateString(es ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long' });
   const T = es ? {
     entrar: 'Entrar', miCuenta: 'Mi cuenta',
+    avisos: 'Avisos', avisame: 'Avísame si SquadMeet deja de funcionar', avisameTxt: 'Guardaremos tu correo solo para esto: decirte que se ha parado y que ha vuelto. Nada de publicidad. Desmárcalo y lo borramos.',
     ponTuCorreo: 'Hazte Pro', ponTuCorreoTxt: (p) => `${p}. Escribe tu correo y paga: Pro se activa solo.`, codigoParaComprar: (c) => `<strong>${c}</strong> ya tiene cuenta. Te hemos mandado un código de 6 cifras: escríbelo y sigues con el pago.`,
     siempre: 'Pro para siempre · 5,99\u00a0€', mensual: 'Pro mensual · 2,49\u00a0€/mes',
-    correo: 'Tu correo', ayudaCorreo: 'Será tu cuenta, sin contraseña. Revísalo: con él entrarás desde otros navegadores.', pagar: 'Continuar al pago', mal: 'Escribe bien tu correo.',
+    correo: 'Tu correo', ayudaCorreo: 'Será tu cuenta, sin contraseña. Revísalo: con él entrarás desde otros navegadores. No hay clave.', pagar: 'Continuar al pago', mal: 'Escribe bien tu correo.',
     seguro: 'Pago seguro en Whop, con tarjeta u otros métodos. Pro se activa solo en cuanto termines.',
     sinExt: 'Aún no tienes la extensión en este navegador: no pasa nada, al terminar la instalas y ya serás Pro.',
     esperando: 'Completa el pago en Whop', esperandoTxt: (c) => `Termina el pago en la ventana de Whop (cuenta <strong>${c}</strong>). Esto se actualiza solo.`,
@@ -51,12 +52,13 @@
     pagadoFuera: 'Si pagaste desde el panel de ome.tv, vuelve a esa pestaña: ya es Pro. Para usarlo también aquí, entra con el correo con el que has pagado.', bienvenida: (c) => `Has entrado como ${c}.`,
     pagadoNoLlega: 'Aún no nos ha llegado el pago a esta cuenta', pagadoNoLlegaTxt: (c) => `Lo esperamos para <strong>${c}</strong>. Suele tardar unos segundos. Si ya has pagado, pulsa «Comprobar otra vez»; si sigue igual, escríbenos a contacto@squadmeet.app y lo arreglamos.`,
     comprobarOtraVez: 'Comprobar otra vez',
-    errores: { cuenta: 'Entra primero en tu cuenta.', pago: 'No hemos podido abrir el pago. Prueba en un rato.', pronto: 'El pago estará disponible en unas horas. Vuelve a probar más tarde.', correo: 'Escribe bien tu correo.', codigo: 'Ese código no es. Revísalo en el correo.', caducado: 'Ese código ya no vale. Pide otro.', despacio: 'Espera un poco antes de pedir otro código.', envio: 'No hemos podido mandar el correo. Prueba en un rato.', 'sin-correo': 'Ahora no podemos mandar correos. Prueba en un rato.', red: 'No hay conexión con SquadMeet. Prueba en un rato.', google: 'No se ha podido entrar con Google. Prueba con tu correo.', interno: 'Algo ha fallado. Prueba otra vez.' },
+    errores: { pausa: 'SquadMeet está en pausa por un problema con Ome.tv. Mientras lo arreglamos no vendemos Pro.', cuenta: 'Entra primero en tu cuenta.', pago: 'No hemos podido abrir el pago. Prueba en un rato.', pronto: 'El pago estará disponible en unas horas. Vuelve a probar más tarde.', correo: 'Escribe bien tu correo.', codigo: 'Ese código no es. Revísalo en el correo.', caducado: 'Ese código ya no vale. Pide otro.', despacio: 'Espera un poco antes de pedir otro código.', envio: 'No hemos podido mandar el correo. Prueba en un rato.', 'sin-correo': 'Ahora no podemos mandar correos. Prueba en un rato.', red: 'No hay conexión con SquadMeet. Prueba en un rato.', google: 'No se ha podido entrar con Google. Prueba con tu correo.', interno: 'Algo ha fallado. Prueba otra vez.' },
   } : {
     entrar: 'Sign in', miCuenta: 'My account',
+    avisos: 'Notices', avisame: 'Email me if SquadMeet stops working', avisameTxt: 'We’ll keep your email just for this: to tell you it has stopped and when it’s back. No advertising. Untick it and we delete it.',
     ponTuCorreo: 'Go Pro', ponTuCorreoTxt: (p) => `${p}. Type your email and pay: Pro turns on by itself.`, codigoParaComprar: (c) => `<strong>${c}</strong> already has an account. We sent you a 6-digit code: type it and carry on to payment.`,
     siempre: 'Pro forever · €5.99', mensual: 'Pro monthly · €2.49/mo',
-    correo: 'Your email', ayudaCorreo: 'It becomes your account, no password. Double-check it: you’ll use it to sign in on other browsers.', pagar: 'Continue to payment', mal: 'Check your email address.',
+    correo: 'Your email', ayudaCorreo: 'It becomes your account, no password. Double-check it: you’ll use it to sign in on other browsers. There’s no key.', pagar: 'Continue to payment', mal: 'Check your email address.',
     seguro: 'Secure payment on Whop, by card or other methods. Pro turns on by itself as soon as you’re done.',
     sinExt: 'You don’t have the extension in this browser yet: no problem, install it when you’re done and you’ll be Pro.',
     esperando: 'Finish paying on Whop', esperandoTxt: (c) => `Finish the payment in the Whop window (account <strong>${c}</strong>). This updates by itself.`,
@@ -86,7 +88,7 @@
     pagadoFuera: 'If you paid from the ome.tv panel, go back to that tab: it’s Pro already. To use it here too, sign in with the email you paid with.', bienvenida: (c) => `You’re signed in as ${c}.`,
     pagadoNoLlega: 'We haven’t received the payment for this account yet', pagadoNoLlegaTxt: (c) => `We’re waiting for it for <strong>${c}</strong>. It usually takes a few seconds. If you’ve already paid, tap “Check again”; if nothing changes, write to contacto@squadmeet.app and we’ll sort it out.`,
     comprobarOtraVez: 'Check again',
-    errores: { cuenta: 'Sign in to your account first.', pago: 'We couldn’t open the payment. Try again in a while.', pronto: 'Payments will be available in a few hours. Please try again later.', correo: 'Check your email address.', codigo: 'That code isn’t right. Check the email.', caducado: 'That code no longer works. Ask for another one.', despacio: 'Wait a moment before asking for another code.', envio: 'We couldn’t send the email. Try again in a while.', 'sin-correo': 'We can’t send emails right now. Try again in a while.', red: 'Can’t reach SquadMeet. Try again in a while.', google: 'Signing in with Google didn’t work. Try with your email.', interno: 'Something went wrong. Try again.' },
+    errores: { pausa: 'SquadMeet is paused because of a problem with Ome.tv. We’re not selling Pro while we fix it.', cuenta: 'Sign in to your account first.', pago: 'We couldn’t open the payment. Try again in a while.', pronto: 'Payments will be available in a few hours. Please try again later.', correo: 'Check your email address.', codigo: 'That code isn’t right. Check the email.', caducado: 'That code no longer works. Ask for another one.', despacio: 'Wait a moment before asking for another code.', envio: 'We couldn’t send the email. Try again in a while.', 'sin-correo': 'We can’t send emails right now. Try again in a while.', red: 'Can’t reach SquadMeet. Try again in a while.', google: 'Signing in with Google didn’t work. Try with your email.', interno: 'Something went wrong. Try again.' },
   };
   const VALIDO = /^[a-z0-9]{16,40}$/, ES_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const leerL = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
@@ -356,6 +358,8 @@
     let esperaPago = 0, sondeoPago = 0;
     // Cancelar la mensual: '' | 'pregunta' | 'enviando' | 'hecha' | 'fallo'.
     let cancelacion = '';
+    // La parada de emergencia (solo el dueño): la orden que espera un «sí», si se está mandando y lo que ha fallado.
+    let orden = null, mandando = false, falloOrden = '', versionParada = '';
     const conError = (codigo) => T.errores[codigo] || T.errores.interno;
     // Vuelta de Whop (?pagado=1) y enlaces del correo (#entrar=…) o de Google (#google=…, #error=google).
     if (/[?&]pagado=1/.test(location.search)) {
@@ -422,6 +426,45 @@
           <p class="consejo">Desde el móvil, ${total('invitado-envia')} se mandaron el enlace al ordenador. La reseña se pidió ${total('valorar-sale')} veces y ${total('valorar-va')} fueron a escribirla.</p>
         </section>`;
     }
+    // Solo el dueño: parar SquadMeet a distancia, avisar por correo y regalar los días (senal/guardia.js y EMERGENCIA.md).
+    const QUE = { todo: 'todo', pc: 'el ordenador', movil: 'el móvil' };
+    const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`;
+    function vistaControl(c) {
+      const p = c.parada, u = c.ultima, e = c.correos.envio;
+      const cuando = (t) => new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      const b = (accion, texto, pregunta, clase = '', tipo = '') => `<button class="boton pequeno ${clase}" type="button" data-orden="${accion}" data-tipo="${tipo}" data-pregunta="${escH(pregunta)}">${texto}</button>`;
+      const quien = c.correos.total ? `a ${n(c.correos.total, 'persona', 'personas')}` : '';
+      const envio = e ? `<p class="consejo">${e.fin ? 'Último aviso' : 'Mandando el aviso'} (${e.tipo === 'parada' ? 'está parado' : 'ha vuelto'}): ${n(e.enviados, 'enviado', 'enviados')}${e.fallos ? `, ${n(e.fallos, 'fallo', 'fallos')}` : ''}.${e.fin ? '' : ' Sigue solo aunque cierres esta página.'}</p>` : '';
+      const regalo = u && !p ? `<h3>Días gratis</h3>
+          <p>La última parada fue del ${cuando(u.desde)} al ${cuando(u.hasta)}. ${u.hechos ? `Ya tienen sus días: ${u.hechos}.` : ''}${u.fallos ? ` Whop ha dicho que no a ${u.fallos}: la clave necesita el permiso «member:manage».` : ''}${u.dudas ? ` No se sabe si llegaron a ${u.dudas}: míralo en Whop, aquí no se repite.` : ''}</p>
+          <div class="acciones">${b('regalar', `Regalar ${n(u.dias, 'día', 'días')} a los de pago mensual`, `¿Regalar ${n(u.dias, 'día', 'días')} en Whop a quien paga cada mes? No se puede deshacer. A nadie se le regala dos veces.`)}</div>` : '';
+      return `<section class="caja-cuenta control" data-control>
+          <h2>Parada de emergencia</h2>
+          <p>${p ? `<strong>Parado: ${QUE[p.tipo]}${p.version ? `, hasta la versión ${escH(p.version)}` : ''}</strong>, desde el ${cuando(p.desde)}.` : '<strong>SquadMeet funciona.</strong>'} Al parar, los grupos se cortan en unos 5 minutos y nadie puede crear otro. Vale desde la versión 1.7.5.</p>
+          <label class="consejo" for="version-parada">Solo hasta la versión (vacío: todas)</label>
+          <input id="version-parada" inputmode="decimal" placeholder="1.7.5" maxlength="19" value="${escH(versionParada)}">
+          <div class="acciones">${p ? b('reanudar', 'Reanudar', '¿Reanudar SquadMeet para todos?', 'primario') : ''}${b('parar', 'Parar todo', '¿Parar SquadMeet entero? Tampoco se venderá Pro.', p ? '' : 'oscuro', 'todo')}${b('parar', 'Solo ordenador', '¿Parar SquadMeet en el ordenador?', '', 'pc')}${b('parar', 'Solo móvil', '¿Parar SquadMeet en el móvil?', '', 'movil')}</div>
+          <h3>Correos</h3>
+          <p>${c.correos.total ? `${n(c.correos.total, 'persona ha', 'personas han')} pedido que les avisemos.` : 'Nadie ha pedido aún que le avisemos.'} Salen como mucho 60 al día.</p>${envio}
+          ${c.correos.total ? `<div class="acciones">${p ? b('avisar', 'Avisar de la parada', `¿Mandar «SquadMeet está en pausa» ${quien}?`) : b('avisar', 'Avisar de que ha vuelto', `¿Mandar «SquadMeet ya funciona» ${quien}?`)}</div>` : ''}
+          ${regalo}
+          ${orden ? `<div class="aviso-cuenta duda" data-confirmar-orden tabindex="-1"><div><p>${escH(orden.pregunta)}</p><div class="acciones"><button class="boton pequeno oscuro" type="button" data-orden-si ${mandando ? 'disabled' : ''}>${mandando ? 'Un momento…' : 'Sí'}</button><button class="boton pequeno" type="button" data-orden-no ${mandando ? 'disabled' : ''}>No</button></div></div></div>` : ''}
+          ${falloOrden ? `<p class="error" role="alert">${escH(falloOrden)}</p>` : ''}
+        </section>`;
+    }
+    const FALLO_ORDEN = { whop: 'Whop no ha contestado bien. Prueba en un rato.', 'envio-en-curso': 'Ese aviso ya se está mandando.', peticion: 'Revisa la versión: tiene que ser como 1.7.5.' };
+    async function mandarOrden() {
+      mandando = true; falloOrden = ''; render();
+      let d;
+      // Los días van de 10 en 10.
+      for (let i = 0; i < 100; i++) {
+        d = await api('control', { accion: orden.accion, ...(orden.tipo ? { tipo: orden.tipo, version: versionParada } : {}) });
+        if (d.error || !d.quedan) break;
+      }
+      if (d.control) datos.control = d.control;
+      falloOrden = d.error ? FALLO_ORDEN[d.error] || T.errores[d.error] || T.errores.interno : '';
+      orden = null; mandando = false; render();
+    }
     function vistaDentro() {
       const correo = correoActual(), pro = !!datos.pro;
       const enWhop = (texto, clase) => (datos.gestion ? `<a class="${clase}" href="${escH(datos.gestion)}" target="_blank" rel="noopener">${texto}</a>` : '');
@@ -445,6 +488,7 @@
             <p class="plan-cuenta-linea"><span class="insignia-plan${pro ? ' pro' : ''}">${pro ? 'PRO' : T.gratis}</span>${pro ? (datos.plan === 'mensual' ? T.proMensualTxt(fechaLarga(datos.fin || datos.hasta), datos.renueva !== false) : T.proSiempreTxt) : ''}</p></div></div>
           ${plan}
         </section>
+        ${datos.control ? vistaControl(datos.control) : ''}
         ${datos.medidas ? vistaMedidas(datos.medidas) : ''}
         <section class="caja-cuenta">
           <h2>${T.extension}</h2>
@@ -455,6 +499,11 @@
           <h2>${T.navegadores}</h2>
           <ul class="navegadores">${lista}</ul>
           <p class="consejo">${T.maxNav}</p>
+        </section>
+        <section class="caja-cuenta">
+          <h2>${T.avisos}</h2>
+          <label class="casilla"><input type="checkbox" data-avisame ${datos.avisame ? 'checked' : ''}><span>${T.avisame}</span></label>
+          <p class="consejo">${T.avisameTxt}</p>
         </section>
         <button class="boton ancho-total salir-cuenta" type="button" data-salir>${T.salir}</button>`;
     }
@@ -562,7 +611,20 @@
         entrarCon(pedido, { codigo: c });
       }
     });
+    app.addEventListener('change', async (e) => {
+      if (!e.target.hasAttribute('data-avisame')) return;
+      const si = e.target.checked;
+      e.target.disabled = true;
+      const d = await api('avisame', { si, idioma: es ? 'es' : 'en' });
+      // Si no se ha podido guardar, la casilla vuelve a como estaba.
+      if (typeof d.avisame === 'boolean') datos.avisame = d.avisame;
+      if (datos.control) { const c = await api('cuenta'); if (c.control) datos.control = c.control; }
+      render();
+      const c = app.querySelector('[data-avisame]');
+      if (c) c.focus();
+    });
     app.addEventListener('input', (e) => {
+      if (e.target.id === 'version-parada') versionParada = e.target.value.trim();
       if (e.target.id !== 'cuenta-codigo') return;
       const c = e.target.value.replace(/\D/g, '');
       if (c.length === 6 && !ocupado) entrarCon(pedido, { codigo: c });
@@ -570,7 +632,13 @@
     app.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.hasAttribute('data-reenviar')) pedirCodigo(pedido);
+      if (b.dataset.orden) {
+        orden = { accion: b.dataset.orden, tipo: b.dataset.tipo, pregunta: b.dataset.pregunta }; falloOrden = '';
+        render();
+        app.querySelector('[data-confirmar-orden]').focus();
+      } else if (b.hasAttribute('data-orden-no')) { orden = null; render(); }
+      else if (b.hasAttribute('data-orden-si')) mandarOrden();
+      else if (b.hasAttribute('data-reenviar')) pedirCodigo(pedido);
       else if (b.hasAttribute('data-otro-correo')) { fase = 'fuera'; error = ''; render(); const c = app.querySelector('#cuenta-correo'); if (c) { c.select(); c.focus(); } }
       else if (b.hasAttribute('data-confirmar')) entrarCon(recibido, { enlace: ticket });
       else if (b.hasAttribute('data-comprobar')) { esperaPago = Date.now() + 30000; esperarPago(); render(); }

@@ -359,6 +359,13 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 .caja-cuenta .aviso-cuenta { margin-top: 18px; }
 .caja-cuenta .aviso-cuenta + .consejo { margin-top: 20px; }
 .aviso-cuenta .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.caja-cuenta .casilla { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.casilla input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--tinta); cursor: pointer; }
+.control h3 { font-size: 18px; margin: 24px 0 6px; }
+.control > .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.control label { display: block; }
+.control input { font: inherit; width: 130px; margin: 6px 0 14px; padding: 10px 12px; border: 2px solid var(--tinta); border-radius: var(--radio-s); background: var(--blanco); color: var(--tinta); }
+.control .error { margin-top: 14px; }
 .clave-cuenta { margin-top: 14px; }
 .clave-cuenta summary { cursor: pointer; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 .clave-cuenta form { margin-top: 10px; }
