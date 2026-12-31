@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         SquadMeet
-// @version      1.7.0.11
+// @version      1.7.0.12
 // @description  Ome.tv con hasta 3 amigos a la vez · Ome.tv with up to 3 friends at once
 // @namespace    https://squadmeet.app/
 // @homepageURL  https://squadmeet.app/
@@ -358,7 +358,7 @@ function iniciarSquad() {
       agotadoTextoPausa: 'Tu grupo está en pausa. Invita a alguien, gana 30 minutos y sigue con los mismos amigos, o hazte Pro. Mañana tienes otros 45 minutos.',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
       ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 5,99 €', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '2,49 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
-      proSiempre: '4,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
+      proSiempre: '5,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
       correoEtiqueta: 'Tu correo (será tu cuenta: úsalo también al pagar)', correoPlaceholder: 'tucorreo@ejemplo.com',
@@ -471,7 +471,7 @@ function iniciarSquad() {
       agotadoTextoPausa: 'Your group is paused. Invite someone, get 30 minutes and carry on with the same friends, or go Pro. Tomorrow you get another 45 minutes.',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
       ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €5.99 on January 1', ofertaComprar: 'Buy for €4.99', ofertaMes: '€2.49 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
-      proSiempre: '€4.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
+      proSiempre: '€5.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
       correoEtiqueta: 'Your email (it becomes your account: pay with it too)', correoPlaceholder: 'you@example.com',
