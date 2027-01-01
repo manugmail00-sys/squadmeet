@@ -172,8 +172,8 @@
       u && h('div', { class: 'cifras' }, cifra('Usuarios', num(u.usuarios), 0, 0, 1, 'según la ficha pública'), cifra('Nota', dec(u.nota), 0, 0, 1, `${num(u.resenas)} ${u.resenas === 1 ? 'reseña' : 'reseñas'}`), cifra('Versión publicada', u.version || '–', 0, 0)),
       h('div', { class: 'rejilla' },
         fotos.length > 1 && cuadro('Usuarios por día', '', grafico(ds, [{ nombre: 'usuarios', color: 'c1', f: (d) => (datos.tienda[d] ? datos.tienda[d].usuarios : 0) }], num, 'Usuarios de la extensión por día')),
-        cuadro(`Consola, ${c.dias} días hasta el ${corto(c.hasta)}`, 'No se actualiza solo: Google no deja leerlo desde fuera.', tabla(['', ''], [['Visitas a la ficha', num(c.vistas)], ['Instalaciones', `${num(c.descargas)}`], ['Desinstalaciones', num(c.desinstalaciones)], ['Usuarios semanales', num(c.usuarios)]], 'Consola de la tienda')),
-        cuadro('De dónde son', `Usuarios, hasta el ${corto(c.hasta)}.`, barras(c.paises.map(([p, n]) => [p, n, n + ' %'])))));
+        cuadro(`Consola, ${c.dias} días hasta el ${corto(c.hasta)}`, 'No se actualiza solo: Google no deja leerlo desde fuera.', tabla(['', ''], [['Visitas a la ficha', num(c.vistas)], ['Instalaciones', `${num(c.descargas)}`], ['Desinstalaciones', num(c.desinstalaciones)]], 'Consola de la tienda')),
+        cuadro('De dónde son', `Instalaciones, hasta el ${corto(c.hasta)}.`, barras(c.paises.map(([p, n]) => [p, n, n + ' %'])))));
   }
   const ENLACES = [['Whop', 'https://whop.com/dashboard/'], ['Consola de la tienda', 'https://chrome.google.com/webstore/devconsole'], ['Google Analytics', 'https://analytics.google.com/'], ['Parada de emergencia', '/cuenta/']];
 
