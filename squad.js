@@ -1,4 +1,4 @@
-/* SquadMeet 1.7.5 · https://squadmeet.app/ */
+/* SquadMeet 1.7.6 · https://squadmeet.app/ */
 (function () {
 'use strict';
 // SquadMeet — señalización compartida por el anfitrión (squad.js) y los invitados (unirse/).
@@ -241,7 +241,7 @@ function iniciarSquad() {
   const EN_EXTENSION = '__EXTENSION__' === 'si';
   // La de Chrome Web Store: solo ahí se puede escribir una reseña.
   const DE_TIENDA = '__TIENDA__' === 'si';
-  const VERSION = '1.7.5';
+  const VERSION = '1.7.6';
   const MAX_GRATIS = 3, MAX_PRO = 5;  // amigos por grupo: gratis y con Pro
   const API = 'https://senal.squadmeet.app/api/';
   // «Continuar con Google» (solo con la extensión: el inicio de sesión acaba en squadmeet.app y el puente
@@ -1809,6 +1809,7 @@ function iniciarSquad() {
           const c = { id: este.id, mini: este.mini, seg: este.seg, blob, archivo: new File([blob], `squadmeet-${este.id}.${tipo === 'video/mp4' ? 'mp4' : 'webm'}`, { type: tipo }) };
           clips.push(c);
           medir('clip');
+          medir('clip-graba', true);
           // Tope de memoria: se va antes uno ya guardado que uno sin guardar.
           if (clips.length > (esMovil() ? 6 : 12)) clips.splice(Math.max(0, clips.findIndex((x) => x.guardado || x.borrado)), 1);
           for (const a of este.para) {
@@ -3462,34 +3463,82 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
   // ya se había hablado con alguien: si el aviso ya estaba al entrar, es de otro día.
   const CLAVE_MEDIDO = 'squadmeet:medido';
   let hablado = 0, habladoEnGrupo = 0, baneoVisto = false;
-  function medir(que) {
-    let m = {};
-    try { m = JSON.parse(localStorage.getItem(CLAVE_MEDIDO)) || {}; } catch {}
-    if (m.dia !== hoy()) m = { dia: hoy(), que: [] };
-    if (m.que.includes(que)) return;
-    m.que.push(que);
-    // Sin almacén no se podría evitar contar dos veces: entonces no se cuenta.
-    try { localStorage.setItem(CLAVE_MEDIDO, JSON.stringify(m)); } catch { return; }
-    fetch(API + 'medir', { method: 'POST', body: JSON.stringify({ que }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  const leerMedido = () => { let m = {}; try { m = JSON.parse(localStorage.getItem(CLAVE_MEDIDO)) || {}; } catch {} return m.dia === hoy() && Array.isArray(m.que) ? m : { dia: hoy(), que: [] }; };
+  const ponerMedido = (m) => { try { localStorage.setItem(CLAVE_MEDIDO, JSON.stringify(m)); return true; } catch { return false; } };
+  // «siempre»: cuenta cada vez (cuántos clips se graban), no una por navegador y día. Devuelve si ha contado.
+  function medir(que, siempre) {
+    if (!siempre) {
+      const m = leerMedido();
+      if (m.que.includes(que)) return false;
+      m.que.push(que);
+      // Sin almacén no se podría evitar contar dos veces: entonces no se cuenta.
+      if (!ponerMedido(m)) return false;
+    }
+    mandarMedida({ que });
+    return true;
   }
+  function mandarMedida(cuerpo) {
+    fetch(API + 'medir', { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  }
+  // De qué dependen los baneos: cuántas personas se ven y cuánto duran las charlas, en grupo y sin amigos, para comparar los
+  // baneos con la misma cantidad de gente. Son sumas (las claves, en senal/api.js) que salen cada 5 minutos, con un baneo y al
+  // irse. En el navegador solo queda cuántas personas van hoy. De la conversación no se mira ni se manda nada.
+  let charla = null, cuentas = {}, mandadas = Date.now(), genteUltimo = 0;
+  const apuntar = (k, n = 1) => { cuentas[k] = (cuentas[k] || 0) + n; };
+  const apuntarCon = (que, gente, van) => {
+    const k = `${que}:${gente ? 'g' : 's'}`;
+    for (const x of ['', `:t${[5, 20, 50, 100].filter((n) => van > n).length}`, esMovil() ? ':movil' : ':pc', ...(gente ? [`:n${Math.min(6, gente + 1)}`] : [])]) apuntar(k + x);
+  };
+  function cerrarCharla() {
+    if (!charla) return;
+    const { desde, ultimo, gente } = charla, seg = Math.max(1, Math.min(3600, Math.round((ultimo - desde) / 1000))), m = leerMedido();
+    charla = null;
+    if (gente) genteUltimo = gente;
+    m.vistos = (m.vistos || 0) + 1;
+    if (!ponerMedido(m)) return;
+    apuntarCon('v', gente, m.vistos);
+    apuntar(gente ? 'vs:g' : 'vs:s', seg);
+    if (seg < 10) apuntar(gente ? 'vc:g' : 'vc:s');
+  }
+  function mandarCuentas() {
+    mandadas = Date.now();
+    if (!Object.keys(cuentas).length) return;
+    mandarMedida({ cuentas });
+    cuentas = {};
+  }
+  window.addEventListener('pagehide', () => { cerrarCharla(); mandarCuentas(); });
   setInterval(() => {
     const ahora = Date.now();
     const amigos = [...invitados.values()].filter((i) => i.estado === 'conectado');
-    if (buscarDesconocido().length) {
+    const video = buscarDesconocido().find((x) => x.kind === 'video');
+    if (video) {
       hablado = ahora;
       if (amigos.length) habladoEnGrupo = ahora;
       medir(amigos.length ? 'grupo' : 'solo');
-    }
+      if (!charla || charla.id !== video.id) { cerrarCharla(); charla = { id: video.id, desde: ahora, gente: 0 }; }
+      charla.ultimo = ahora;
+      charla.gente = Math.max(charla.gente, amigos.length);
+    } else if (charla && ahora - charla.ultimo > 3000) cerrarCharla();
     const v = document.querySelector('.ban-popup');
     const baneo = !!v && v.getBoundingClientRect().width > 0;
     if (baneo && !baneoVisto && hablado) {
       // En grupo: con amigos en la última conversación (o hasta 2 minutos antes).
-      const enGrupo = habladoEnGrupo && hablado - habladoEnGrupo < 120000;
-      medir(enGrupo ? 'baneo-grupo' : 'baneo-solo');
+      const enGrupo = !!habladoEnGrupo && hablado - habladoEnGrupo < 120000;
+      cerrarCharla();
+      if (medir(enGrupo ? 'baneo-grupo' : 'baneo-solo')) {
+        apuntarCon('b', enGrupo ? Math.max(1, genteUltimo) : 0, leerMedido().vistos || 1);
+        // El aviso tarda un momento en rellenarse. Solo se mira si cita un mensaje o no: nunca se manda lo que pone.
+        setTimeout(() => {
+          const cita = v.querySelector('.ban-quote, .with-quote .quote');
+          apuntar(`b:${enGrupo ? 'g' : 's'}:${cita && cita.textContent.trim() ? 'chat' : v.querySelector('img') ? 'camara' : 'nose'}`);
+          mandarCuentas();
+        }, 1500);
+      }
       if (enGrupo && amigos.some((i) => ahora - i.conectadoEn < 120000)) medir('baneo-amigo');
-    }
+    } else if (baneo && !hablado) medir('ya-baneado');
     baneoVisto = baneo;
-  }, 2000);
+    if (ahora - mandadas > 300000) mandarCuentas();
+  }, 1000);
 
   const nombreDe = (inv, textos = t) => inv.nombre || textos.amigo([...invitados.values()].indexOf(inv) + 1);
 

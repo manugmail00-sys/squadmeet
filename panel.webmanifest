@@ -1,0 +1,21 @@
+{
+ "name": "Panel de SquadMeet",
+ "short_name": "Panel",
+ "start_url": "/panel/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#fff6e5",
+ "theme_color": "#fff6e5",
+ "icons": [
+  {
+   "src": "/icono-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "/icono.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}

@@ -398,6 +398,4 @@ details.problema p { margin: 8px 0 0; color: var(--tinta-2); font-size: 16px; }
 .movil-pasos { display: grid; gap: 22px; margin: 28px 0; }
 .movil-pasos .tarjeta h2, .movil-pc h2 { font-size: 24px; margin: 0 0 12px; }
 .movil-pasos .lista { margin: 0; }
-[data-medidas] table { width: 100%; border-collapse: collapse; }
-[data-medidas] :is(th, td) { padding: 8px 4px; text-align: right; border-bottom: 2px solid var(--tinta); font-variant-numeric: tabular-nums; }
-[data-medidas] :is(th, td):first-child { text-align: left; }
+
