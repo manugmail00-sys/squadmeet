@@ -191,7 +191,7 @@
       fallo && h('p', { class: 'aviso', role: 'alert' }, 'No se ha podido actualizar. Estos datos son de antes.'),
       datos.control && datos.control.parada && h('p', { class: 'aviso' }, 'SquadMeet está parado. ', h('a', { href: '/cuenta/' }, 'Ver la parada')),
       h('p', { class: 'sub' }, `Del ${corto(ds[0])} al ${corto(ds.at(-1))}. Hoy va a medias.`),
-      ventas(ds, antes), baneos(ds, antes), uso(ds, antes), clips(ds, antes), tienda(ds),
+      ...[['Ventas', ventas], ['Baneos', baneos], ['Uso', uso], ['Clips', clips], ['Tienda', tienda]].map(([n, f]) => { try { return f(ds, antes); } catch { return h('section', { class: 'bloque' }, h('h2', {}, n), vacio('Esta parte no se ha podido pintar. Recarga la página en unos minutos.')); } }),
       h('nav', { class: 'bloque enlaces', 'aria-label': 'Otros sitios' }, h('p', { class: 'sub' }, 'Las visitas a la web están en Google Analytics.'), ENLACES.map(([t, u]) => h('a', { href: u, ...(u[0] === '/' ? {} : { target: '_blank', rel: 'noopener' }) }, t)))].filter(Boolean));
     caja.querySelectorAll('details').forEach((d, i) => { if (abiertas[i]) d.open = true; });
   }
