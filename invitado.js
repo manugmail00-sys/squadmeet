@@ -843,7 +843,7 @@ function recibirTrozo(yo, d) {
   if (l.hay >= l.bytes) {
     yo.llega = null;
     l.c.archivo = new File(l.trozos, `squadmeet-${l.c.id}.${l.mime === 'video/mp4' ? 'mp4' : 'webm'}`, { type: l.mime });
-    medir('clip');
+    medir('clip-amigo');
     l.c.mal = false;
   } else if (lleva === l.c.lleva) return;
   l.c.lleva = lleva;

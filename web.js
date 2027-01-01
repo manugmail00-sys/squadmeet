@@ -396,6 +396,7 @@
       const dias = Object.keys(m).sort().slice(-30);
       const total = (k) => dias.reduce((s, d) => s + (m[d][k] || 0), 0);
       const fila = (nombre, usos, baneos) => `<tr><th scope="row">${nombre}</th><td>${usos}</td><td>${baneos}</td><td>${usos ? (100 * baneos / usos).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr>`;
+      const filaClips = (nombre, n) => `<tr><th scope="row">${nombre}</th>${['clip', 'clip-amigo', 'clip-guardar', 'clip-tiktok'].map((k) => `<td>${n(k)}</td>`).join('')}</tr>`;
       return `<section class="caja-cuenta" data-medidas>
           <h2>Baneos en Ome.tv</h2>
           <p>Últimos 30 días. Un uso es un navegador que ha hablado con alguien ese día. Esto solo lo ves tú.</p>
@@ -418,9 +419,11 @@
         </section>
         <section class="caja-cuenta" data-viral>
           <h2>Clips y amigos</h2>
-          <p>Últimos 30 días, desde el 29/12. En los clips, cada navegador cuenta una vez al día.</p>
-          <div class="tabla"><table><thead><tr><th scope="col">Con clip</th><th scope="col">Lo guardan</th><th scope="col">Van a TikTok</th></tr></thead>
-          <tbody><tr><td>${total('clip')}</td><td>${total('clip-guardar')}</td><td>${total('clip-tiktok')}</td></tr></tbody></table></div>
+          <p>Clips por día. Cada navegador cuenta una vez al día. Hasta el 1/1, «Graban» incluye también a los amigos que recibían el vídeo.</p>
+          <div class="tabla"><table data-clips><thead><tr><th></th><th scope="col">Graban</th><th scope="col">Reciben</th><th scope="col">Guardan</th><th scope="col">TikTok</th></tr></thead>
+          <tbody>${filaClips('30 días', total)}${dias.slice(-14).reverse().map((d) => filaClips(`${+d.slice(8)}/${+d.slice(5, 7)}`, (k) => m[d][k] || 0)).join('')}</tbody></table></div>
+          ${total('clip-graba') ? `<p class="consejo">${total('clip-graba')} clips grabados en total, contados desde la versión 1.7.6.</p>` : ''}
+          <p>Invitados, últimos 30 días, desde el 29/12.</p>
           <div class="tabla"><table><thead><tr><th scope="col">Invitados</th><th scope="col">Van a instalarlo</th><th scope="col">%</th></tr></thead>
           <tbody><tr><td>${total('invitado')}</td><td>${total('invitado-instala')}</td><td>${total('invitado') ? (100 * total('invitado-instala') / total('invitado')).toFixed(1).replace('.', ',') + ' %' : '–'}</td></tr></tbody></table></div>
           <p class="consejo">Desde el móvil, ${total('invitado-envia')} se mandaron el enlace al ordenador. La reseña se pidió ${total('valorar-sale')} veces y ${total('valorar-va')} fueron a escribirla.</p>
