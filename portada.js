@@ -87,6 +87,32 @@
   enlacePc.href = marcador;
   enlacePc.addEventListener('click', (e) => e.preventDefault());
 
+  // Vídeo de la portada: YouTube solo se carga al pulsarlo. Sin JavaScript, el enlace abre YouTube. Lo que arranca así no
+  // suma visitas en YouTube (lo dice su ayuda): cuántos lo ven se mide aquí, solo si aceptan las cookies.
+  for (const a of document.querySelectorAll('[data-video]')) {
+    a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const v = document.createElement('iframe');
+      v.src = `https://www.youtube-nocookie.com/embed/${a.dataset.video}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
+      v.title = a.dataset.titulo;
+      v.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      v.allowFullscreen = true;
+      v.referrerPolicy = 'strict-origin-when-cross-origin';
+      // El vídeo ya lleva subtítulos: se apagan los automáticos de YouTube, que salen encima.
+      const YT = 'https://www.youtube-nocookie.com', decir = (o) => v.contentWindow.postMessage(JSON.stringify(o), YT);
+      window.addEventListener('message', (m) => {
+        if (m.origin !== YT || m.source !== v.contentWindow) return;
+        let d; try { d = JSON.parse(m.data); } catch { return; }
+        if (d.event === 'onReady' || d.info?.playerState === 1) decir({ event: 'command', func: 'unloadModule', args: ['captions'] });
+      });
+      v.onload = () => decir({ event: 'listening', id: 1, channel: 'widget' });
+      a.replaceWith(v);
+      v.focus();
+      if (window.gtag) window.gtag('event', 'ver_video');
+    });
+  }
+
   // Precio de Navidad: cuenta atrás hasta el 31 a las 23:59:59 (hora de España); al acabar, quita la oferta.
   const relojes = [...document.querySelectorAll('.navi-reloj')];
   if (relojes.length) {
