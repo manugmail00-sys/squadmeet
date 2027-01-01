@@ -138,7 +138,7 @@
         hay && cuadro('Según el aparato, en grupo', 'Baneos por cada 100 personas vistas.', barras([tasa('Ordenador', 'g:pc'), tasa('Móvil', 'g:movil')]))));
   }
   function uso(ds, antes) {
-    const t = (k, l = ds) => (l === antes && !medido(k, antes) ? 0 : suma(l, (d) => M(d, k))), media = (k, l) => t(k, l) / l.length;
+    const t = (k, l = ds) => (l === antes && !medido(k, antes) ? 0 : suma(l, (d) => M(d, k))), media = (k, l) => t(k, l) / (l.filter((d) => d >= (desde(k) || '9')).length || 1);
     const ver = Object.entries(ds.reduce((s, d) => { for (const [k, n] of Object.entries(datos.medidas[d] || {})) if (k.startsWith('ver:')) s[k.slice(4)] = (s[k.slice(4)] || 0) + n; return s; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 7);
     return seccion('uso', 'Uso', 'Anfitriones: quien tiene SquadMeet en su navegador. Cada navegador cuenta una vez al día.',
       h('div', { class: 'cifras' },
