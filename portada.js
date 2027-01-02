@@ -1,10 +1,10 @@
 // Portada: pestañas de instalación, botón principal según el navegador, códigos QR para abrir la guía
 // en el móvil desde el ordenador y el botón de favoritos (marcador) para el ordenador.
 (() => {
-  // Enlaces de las tiendas: se rellenan cuando cada una publica la extensión. Edge instala desde la de Chrome.
+  // Enlaces de las tiendas: se rellenan cuando cada una publica la extensión.
   const TIENDAS = {
     chrome: 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji',
-    edge: '',
+    edge: 'https://microsoftedge.microsoft.com/addons/detail/lionfmfegkobgjkekglmlmgakjpkpehd',
     firefox: '',
   };
 
@@ -15,25 +15,16 @@
   const ua = navigator.userAgent;
   const navegador = /Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox' : /Chrome\//.test(ua) ? 'chrome' : 'otro';
   // Safari y Firefox en el ordenador (sin su tienda) van a la sección de instalar, donde está el favorito.
-  const suTienda = TIENDAS[navegador] || (navegador === 'edge' ? TIENDAS.chrome : '');
+  const suTienda = TIENDAS[navegador] || '';
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
   const movil = ios || android || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 700);
 
-  // Tiendas: botones para las que ya tienen la extensión, el de tu navegador primero. (El de Chrome ya va en
-  // la página, por si no carga este script.)
-  const disponibles = Object.keys(TIENDAS).filter((t) => TIENDAS[t]).sort((a, b) => (b === navegador) - (a === navegador));
-  if (disponibles.length > 1) {
-    const caja = document.getElementById('tiendas');
-    caja.textContent = '';
-    disponibles.forEach((t, i) => {
-      const a = document.createElement('a');
-      a.className = `boton ${i ? '' : 'primario'}`;
-      a.href = TIENDAS[t];
-      a.rel = 'noopener';
-      a.textContent = T.anadir.replace('{n}', NOMBRES[t]);
-      caja.appendChild(a);
-    });
+  // El botón de la sección de instalar: el de Chrome ya va en la página; si tu navegador tiene su tienda, el suyo.
+  if (suTienda && navegador !== 'chrome') {
+    const a = document.querySelector('#tiendas a');
+    a.href = suTienda;
+    a.textContent = T.anadir.replace('{n}', NOMBRES[navegador]);
   }
   if (TIENDAS.firefox) {
     document.getElementById('android-firefox').hidden = false;

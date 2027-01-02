@@ -625,7 +625,7 @@ const conTienda = !enMovil && /Chrome\//.test(navigator.userAgent);
 // En el ordenador, a la tienda (o a cómo instalarla, sin Chrome). En el móvil no se puede instalar: primero, mandarse el
 // enlace al ordenador; debajo, la guía del móvil.
 const PORTADA = IDIOMA === 'es' ? '/' : `/${IDIOMA}/`, GUIA = { es: '/favorito/', en: '/en/bookmark/', fr: '/fr/favori/', pt: '/pt/favorito/', ro: '/ro/marcaj/' }[IDIOMA];
-const TIENDA = 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji';
+const TIENDA = /Edg\//.test(navigator.userAgent) ? 'https://microsoftedge.microsoft.com/addons/detail/lionfmfegkobgjkekglmlmgakjpkpehd' : 'https://chromewebstore.google.com/detail/squadmeet-ometv-with-frie/hnmjiheaaadglbiocheafgeiecooibji';
 $('fin-enlace').textContent = enMovil ? T.finPC : T.finBoton;
 if ($('fin-nota')) $('fin-nota').textContent = enMovil ? T.finPCNota : T.finNota; // en la página vieja (caché de 10 min) no están
 $('fin-enlace').href = conTienda ? TIENDA : PORTADA + (IDIOMA === 'es' ? '#instalar' : '#install');

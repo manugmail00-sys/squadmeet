@@ -102,9 +102,18 @@ const SquadOferta = (() => {
   const VIEJO = new RegExp(`${coma(LUEGO)}(\\s)€|€${LUEGO.replace('.', '\\.')}`, 'g');
   const texto = (s) => (activa() ? s.replace(VIEJO, (todo, espacio) => (espacio ? `${coma(PRECIO)}${espacio}€` : `€${PRECIO}`)) : s);
 
+  const recien = /[?&](instalada|pagado)=/.test(location.search);   // se mira ya: web.js lo quita de la dirección
   const ULTIMA = FIN - 36e5, abiertaAntes = Date.now() < ULTIMA;   // ¿ya estaba abierta la página al llegar la última hora?
   let barra = null, plan = null, antes = '', clase = '', ojo = null, cada = 0, cargada = false;
   const cambiadas = [];
+  const guardado = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+  const traer = (archivo) => { const s = document.createElement('script'); s.src = archivo; document.body.append(s); return s; };
+  // El aviso de la oferta (pop-oferta.js) sale una sola vez por cuenta: se trae si aquí no ha salido, o si salió antes de entrar en la
+  // cuenta o de instalar la extensión y falta decírselo al servidor. En las últimas horas no: ya sale el de la última hora.
+  const faltaAviso = async () => {
+    const m = guardado('squadmeet:pop-oferta');
+    return !recien && Date.now() < ULTIMA - 36e5 && m !== `${FIN}:ok` && !!window.squadmeetCuenta && (m !== String(FIN) || squadmeetCuenta.conocido());
+  };
 
   if (yo.dataset.precios) {
     yo.insertAdjacentHTML('afterend', `<a class="of-barra" href="#${yo.dataset.precios}" data-tono="${F.tono}"><b class="of-nombre">${SquadOferta.icono(F.dibujo)}${F.nombre}</b><span class="of-que">${T.barra}</span><span class="of-queda">${HASTA}</span></a>`);
@@ -166,16 +175,15 @@ const SquadOferta = (() => {
     if (queda) queda.innerHTML = `${T.acaba} <b>${v[de]}\u00a0${T.corto[de]} ${v[de + 1]}\u00a0${T.corto[de + 1]}</b>`;
     if (plan && Date.now() >= ULTIMA && !cargada) {
       cargada = true;
-      const s = document.createElement('script');
-      s.src = '/ultima-hora.js?v=721a64ff45';
+      const s = traer('/ultima-hora.js?v=721a64ff45');
       if (abiertaAntes) s.dataset.vivo = '1';
-      document.body.append(s);
     }
   }
-  window.squadmeetOferta = { fin: FIN, precio: A, luego: B, nombre: F.nombre, hasta: HASTA, activa, texto, quitar };
+  window.squadmeetOferta = { fin: FIN, precio: A, luego: B, nombre: F.nombre, hasta: HASTA, despues: T.luego, boton: T.boton, calma: T.calma, activa, texto, quitar };
   const empezar = () => {
     vestir();
     tic();
+    if (plan) faltaAviso().then((falta) => { if (falta) traer('/pop-oferta.js?v=a1c4b98000'); });
     cada = setInterval(tic, 5000);
     for (const t of [ULTIMA, FIN + 1]) if (t > Date.now() && t - Date.now() < DIA) setTimeout(tic, t - Date.now() + 5);   // en punto
   };

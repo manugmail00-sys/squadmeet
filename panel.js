@@ -94,6 +94,7 @@
   // ── Secciones ──
   function ventas(ds, antes) {
     const v = datos.ventas, t = (k) => suma(ds, (d) => V(d, k)), vendia = (Object.keys(v.dias).sort()[0] || '9') <= antes[0], n = (l) => suma(l, (d) => V(d, 'siempre') + V(d, 'mensual') + V(d, 'renovacion'));
+    const aviso = (que, donde = ['web', 'panel']) => donde.reduce((s, x) => s + suma(ds, (d) => M(d, `oferta-${que}:${x}`)), 0);
     if (!v.ahora) return seccion('ventas', 'Ventas', '', vacio('Whop no ha contestado. Prueba en un rato.'));
     return seccion('ventas', 'Ventas', `Leídas de Whop${v.t ? ' a las ' + new Date(v.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}.${v.fallo ? ' Ahora no contesta: son las últimas que se leyeron.' : ''}${v.completa === false ? ' Hay más de 1.500 pagos: faltan los más antiguos.' : ''}`,
       h('div', { class: 'cifras' },
@@ -101,7 +102,8 @@
         cifra('Cobrado', dinero(t('bruto')), t('bruto'), vendia ? suma(antes, (d) => V(d, 'bruto')) : 0, 1, t('devuelto') ? `${dinero(t('devuelto'))} devueltos` : ''),
         v.sinComision && cifra('Te queda', dinero(t('neto')), t('neto'), vendia ? suma(antes, (d) => V(d, 'neto')) : 0, 1, 'sin la comisión de Whop ni lo devuelto'),
         cifra('Pro mensual ahora', num(v.ahora.mensuales), 0, 0, 0, v.ahora.cancelan ? `${num(v.ahora.cancelan)} no renuevan` : ''),
-        cifra('Pro para siempre', num(v.ahora.siempre), 0, 0, 0, 'desde el principio')),
+        cifra('Pro para siempre', num(v.ahora.siempre), 0, 0, 0, 'desde el principio'),
+        aviso('sale') > 0 && cifra('Ven el aviso de la oferta', num(aviso('sale')), 0, 0, 0, `${num(aviso('va'))} pulsan comprar (web ${num(aviso('va', ['web']))} de ${num(aviso('sale', ['web']))}, panel ${num(aviso('va', ['panel']))} de ${num(aviso('sale', ['panel']))})`)),
       h('div', { class: 'rejilla' },
         cuadro('Cobrado por día', '', grafico(ds, [{ nombre: 'cobrado', color: 'c1', f: (d) => V(d, 'bruto') }], dinero, 'Cobrado por día')),
         cuadro('Qué compran', '', barras([['Para siempre', t('siempre'), num(t('siempre'))], ['Mensual, nuevos', t('mensual'), num(t('mensual'))], ['Mensual, renovaciones', t('renovacion'), num(t('renovacion'))], ['Devueltas', t('devueltos'), num(t('devueltos'))]])),

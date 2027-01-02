@@ -2825,12 +2825,15 @@ function iniciarSquad() {
   const DIA = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
   const hoy = () => DIA.format(new Date());
   // Una oferta de Pro para siempre, si la hay: la dice el servidor (OFERTA en senal/wrangler.jsonc), con sus precios y su fecha de fin.
-  const ofertaValida = (o) => (o && o.hasta > Date.now() && /^\d+\.\d\d$/.test(o.precio) && /^\d+\.\d\d$/.test(o.luego) ? { hasta: o.hasta, precio: o.precio, luego: o.luego } : null);
+  const ofertaValida = (o) => (o && o.hasta > Date.now() && /^\d+\.\d\d$/.test(o.precio) && /^\d+\.\d\d$/.test(o.luego) ? { hasta: o.hasta, precio: o.precio, luego: o.luego, vista: o.vista } : null);
   let plan = { pendientes: [], pro: false, plan: null, hasta: 0, fin: 0, renueva: true, gestion: '', cuenta: false, dia: hoy(), restantes: GRATIS, limite: GRATIS, extra: false, cada: 120, error: '', oferta: null };
+  let estrenado = false;        // ya ha usado SquadMeet: otro día, o algún minuto hoy
   try {
     const g = JSON.parse(localStorage.getItem(CLAVE_USO));
     if (g) {
+      estrenado = g.dia !== hoy() || g.restantes < g.limite;
       plan.oferta = ofertaValida(g.oferta);
+      if (plan.oferta) plan.oferta.vista = undefined;   // si su aviso ha salido ya, se le pregunta siempre al servidor
       plan.pro = !!g.pro;
       plan.plan = g.plan || null;
       plan.hasta = g.hasta || 0;
@@ -2846,8 +2849,8 @@ function iniciarSquad() {
   let agotado = false, cortarAlSiguiente = false, muroPorTiempo = false;
   let pausado = null;           // el grupo que se paró al acabarse el tiempo: { desde, extra (ya gastados los 30) }
   const ESPERA_PAUSA = 15 * 60 * 1000;
-  // '' normal, 'muro' (hazte Pro, o sin tiempo), 'esperando' (pagando), 'entrar' (correo), 'codigo' (el del
-  // correo) o 'bienvenida' (recién hecho Pro)
+  // '' normal, 'oferta' (su aviso, una sola vez), 'muro' (hazte Pro, o sin tiempo), 'esperando' (pagando), 'entrar' (correo),
+  // 'codigo' (el del correo) o 'bienvenida' (recién hecho Pro)
   let vista = '';
   let correoPedido = '', pedidoEn = 0;  // a qué correo se mandó el código para entrar, y cuándo
   let planPendiente = '';             // el plan que se iba a comprar cuando se pidió entrar
@@ -2963,6 +2966,24 @@ function iniciarSquad() {
       aplicar(await llamarApi('estado'));
     } catch {}
     pintarPanel();
+  }
+  // El aviso de la oferta sale una sola vez por cuenta: el servidor apunta que ya ha salido, en este navegador y en la cuenta, y vale
+  // también para la web (pop-oferta.js). Solo al abrir ome.tv, sin grupo y sin nada a medias. A quien acaba de instalarlo, otro día:
+  // primero, que lo pruebe.
+  const CLAVE_AVISO = 'squadmeet:pop-oferta';
+  function avisarOferta() {
+    const o = plan.oferta;
+    if (!o || o.vista !== false || plan.pro || !estrenado || parado || vista || grupo || preparando || plegado || sinTiempo() || leerGuardado() || document.hidden) return;
+    if (location.hostname === 'm.ome.tv' || location.href.startsWith(SITIO)) return;   // ahí no se puede usar
+    try {
+      if (localStorage.getItem(CLAVE_AVISO) === String(o.hasta)) return;
+      localStorage.setItem(CLAVE_AVISO, String(o.hasta));
+    } catch { return; }
+    vista = 'oferta';
+    medir('oferta-sale:panel');
+    llamarApi('estado', { vista: true }).catch(() => {});
+    pintarPanel();
+    anunciar(`${FIESTA.nombre}. ${t.hazPro}: ${euros(o.precio)} ${t.proSiempreSub}`);
   }
   async function latido() {
     if (latiendo) return;
@@ -3491,6 +3512,17 @@ a.boton.oscuro { color: var(--papel); }
 .mas.de-oferta:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .mas.de-oferta b { display: block; font-weight: 900; }
 .of-icono { width: 24px; height: 22px; flex: none; }
+.aviso-oferta .oferta { margin-top: 54px; }
+.aviso-oferta .oferta h2 { font-size: 21px; }
+.aviso-oferta .oferta .precio { margin-top: -4px; }
+.aviso-oferta .oferta .ventajas { font-size: 13.5px; font-weight: 600; color: var(--tinta); }
+@media (prefers-reduced-motion: no-preference) {
+  .aviso-oferta { animation: aviso-entra .32s cubic-bezier(.34, 1.4, .64, 1); }
+  .aviso-oferta .of-cabeza { animation: aviso-asoma .46s .2s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+  .aviso-oferta .of-leo { animation-delay: .29s; } .aviso-oferta .of-sara { animation-delay: .38s; } .aviso-oferta .of-vara { animation-delay: .5s; }
+}
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes aviso-asoma { from { transform: translateY(80px); } }
 .ventajas { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--tinta-2); }
 .ventajas li::before { content: "✓ "; font-weight: 900; color: var(--tinta); }
 
@@ -3616,7 +3648,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     window.addEventListener('pointercancel', soltarVolumen, true);
     window.addEventListener('resize', colocar);
     pintarPanel();
-    if (!location.href.startsWith(SITIO)) cargarPlan();
+    if (!location.href.startsWith(SITIO)) cargarPlan().then(avisarOferta);
   }
 
   // Un iPhone en versión de ordenador se hace pasar por un Mac, pero con pantalla táctil. Si ha llegado
@@ -3848,6 +3880,8 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       cuerpo = vistaBienvenida();
     } else if (vista === 'muro' || (!grupo && sinTiempo())) {
       cuerpo = vistaMuro();
+    } else if (vista === 'oferta' && !grupo && !plan.pro && minutosOferta() >= 0) {
+      cuerpo = vistaAviso();
     } else if (!grupo) {
       const guardado = leerGuardado();
       cuerpo = `
@@ -3980,6 +4014,23 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
   const euros = (n) => (lengua === 'en' ? `€${n}` : `${n.replace('.', ',')}\u00a0€`);
   const FIESTA = SquadOferta.fiesta(lengua);
   let ofertaPintada = -1;
+  const ofertaSube = (o) => `<p class="sube"><b>${t.ofertaHasta(new Date(o.hasta).toLocaleDateString(lengua === 'en' ? 'en-US' : lengua, { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }))}</b><span>${t.ofertaLuego(euros(o.luego))}</span></p>`;
+  function vistaAviso() {
+    const o = plan.oferta;
+    ofertaPintada = minutosOferta();
+    return `<div class="muro aviso-oferta" role="dialog" aria-label="${FIESTA.nombre}">
+      <div class="oferta" data-tono="${FIESTA.tono}">
+        ${SquadOferta.amigos(FIESTA.dibujo)}
+        <span class="lema">${FIESTA.nombre}</span>
+        <h2>${t.hazPro}</h2>
+        <p class="precio"><b>${euros(o.precio)}</b> ${t.proSiempreSub}</p>
+        ${ofertaSube(o)}
+        <ul class="ventajas">${t.ventajasPro.map((v) => `<li>${v}</li>`).join('')}</ul>
+        <button class="boton oscuro" data-accion="oferta-va">${t.ofertaComprar(euros(o.precio))}</button>
+      </div>
+      <button class="boton secundario" data-accion="cancelar">${t.valoraNo}</button>
+    </div>`;
+  }
   function vistaOferta() {
     const m = ofertaPintada = minutosOferta(), o = plan.oferta;
     const v = [Math.floor(m / 1440), Math.floor(m / 60) % 24, m % 60];
@@ -3987,7 +4038,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
         ${SquadOferta.amigos(FIESTA.dibujo)}
         <span class="lema">${FIESTA.nombre}</span>
         <p class="precio"><b>${euros(o.precio)}</b> ${t.proSiempreSub}</p>
-        <p class="sube"><b>${t.ofertaHasta(new Date(o.hasta).toLocaleDateString(lengua === 'en' ? 'en-US' : lengua, { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }))}</b><span>${t.ofertaLuego(euros(o.luego))}</span></p>
+        ${ofertaSube(o)}
         <p class="cuenta" role="timer">${v.map((n, i) => `<span><b>${n}</b>${t.ofertaUnidades[i][n === 1 ? 0 : 1]}</span>`).join('')}</p>
         <button class="boton oscuro" data-accion="pagar" data-plan="siempre">${t.ofertaComprar(euros(o.precio))}</button>
       </div>
@@ -4104,6 +4155,13 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     else if (accion === 'pedir-codigo') pedirCodigo();
     else if (accion === 'verificar') verificarCodigo((raiz.querySelector('[data-conservar="codigo"]') || {}).value || '');
     else if (accion === 'pagar') pagar(b.dataset.plan === 'mensual' ? 'mensual' : 'siempre');
+    else if (accion === 'oferta-va') {   // con cuenta, directo al pago; sin ella, al muro, que pide el correo
+      medir('oferta-va:panel');
+      if (plan.cuenta && correoGuardado()) return pagar('siempre');
+      vista = 'muro'; mensajeClave = ''; pintarPanel();
+      const c = raiz.querySelector('[data-conservar="correo"]');
+      if (c) c.focus();
+    }
     else if (accion === 'reabrir-pago') { if (urlPago) window.open(urlPago, '_blank'); }
     else if (accion === 'cancelar') { vista = ''; planPendiente = ''; pintarPanel(); }
     else if (accion === 'avisame') avisame(true);

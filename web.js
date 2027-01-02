@@ -244,6 +244,8 @@
     if (ruta !== 'acceder' && ruta !== 'salir' && (!extra.correo || extra.correo === correoActual())) guardarEstado(d);
     return d;
   }
+  // Para el aviso de la oferta (pop-oferta.js). «conocido»: hay cuenta o extensión, y entonces el servidor sabe si ya ha salido.
+  window.squadmeetCuenta = { api, conocido: async () => { await puente; return conExtension || !!correoActual(); } };
   // ── Comprar Pro: con cuenta, directo al pago de Whop; sin ella, el correo y al pago (al pagar se entra solo).
   // Si ese correo ya tiene cuenta, antes hay que entrar en ella con el código ──────
   // Mientras dura una oferta (oferta.js, en la portada y en «Mi cuenta»), su precio y hasta cuándo.
@@ -773,10 +775,11 @@
     }
   }
 
+  const esTienda = (a) => /^(chromewebstore\.google|microsoftedge\.microsoft)\.com$/.test(a.hostname);
   // Invitados que luego van a por SquadMeet (tienda, guía del móvil, favorito o descarga): una vez por navegador.
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || !(a.hostname === 'chromewebstore.google.com' || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
+    if (!a || !(esTienda(a) || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
     try {
       if (!localStorage.getItem('squadmeet:medido:invitado') || localStorage.getItem('squadmeet:medido:invitado-instala')) return;
       localStorage.setItem('squadmeet:medido:invitado-instala', '1');
@@ -787,7 +790,7 @@
   // Lo mismo con quien llega por el enlace de un creador (creador.js lo deja apuntado en esta pestaña).
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || !(/^(chromewebstore\.google|microsoftedge\.microsoft)\.com$/.test(a.hostname) || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
+    if (!a || !(esTienda(a) || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
     let creador = '';
     try {
       creador = sessionStorage.getItem('squadmeet:creador');
@@ -801,7 +804,7 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
-    if (a.hostname === 'chromewebstore.google.com') medir('clic_tienda');
+    if (esTienda(a)) medir('clic_tienda');
     else if (a.matches('[data-guia]')) medir('clic_guia_movil');
   }, true);
 
