@@ -192,6 +192,9 @@
   }
   // ── Comprar Pro: con cuenta, directo al pago de Whop; sin ella, el correo y al pago (al pagar se entra solo).
   // Si ese correo ya tiene cuenta, antes hay que entrar en ella con el código ──────
+  // Mientras dura una oferta (oferta.js, en la portada y en «Mi cuenta»), su precio y hasta cuándo.
+  const OFERTA = window.squadmeetOferta, conOferta = (s) => (OFERTA ? OFERTA.texto(s) : s);
+  const notaOferta = () => (OFERTA && OFERTA.activa() && /^(es|en)/.test(document.documentElement.lang) ? `<p class="nota-oferta"><b>${OFERTA.nombre}.</b> ${OFERTA.hasta}</p>` : '');
   let dialogo = null, sondeo = 0, desde = 0, urlPago = '', cual = 'siempre', alComprar = null;
   function pintar(fase, datos = {}) {
     if (!dialogo) {
@@ -209,7 +212,7 @@
     if (fase === 'correo' || fase === 'codigo') {
       const codigo = fase === 'codigo';
       dialogo.innerHTML = `<h2 id="dialogo-pro-t">${codigo ? T.miraCorreo : T.ponTuCorreo}</h2>
-        <p>${codigo ? T.codigoParaComprar(escH(datos.correo)) : T.ponTuCorreoTxt(cual === 'mensual' ? T.mensual : T.siempre)}</p>
+        <p>${codigo ? T.codigoParaComprar(escH(datos.correo)) : T.ponTuCorreoTxt(cual === 'mensual' ? T.mensual : conOferta(T.siempre))}</p>${codigo || cual === 'mensual' ? '' : notaOferta()}
         <form class="formulario-pro" novalidate>
           ${codigo ? `<label for="pro-codigo">${T.codigo}</label>
           <input id="pro-codigo" class="campo-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" spellcheck="false">`
@@ -248,7 +251,7 @@
     } else if (fase === 'dentro') {
       // Ya ha entrado: el pago se abre con un clic suyo (si no, el navegador bloquearía la ventana).
       if (datos.pro && datos.plan === 'siempre') { pintar('listo', datos); return; }
-      dialogo.innerHTML = `<h2 id="dialogo-pro-t">${cual === 'mensual' ? T.mensual : T.siempre}</h2>
+      dialogo.innerHTML = `<h2 id="dialogo-pro-t">${cual === 'mensual' ? T.mensual : conOferta(T.siempre)}</h2>${cual === 'mensual' ? '' : notaOferta()}
         <p>${T.bienvenida(escH(correo))}</p>
         ${datos.error ? `<p class="error" role="alert">${escH(datos.error)}</p>` : ''}
         <button class="boton primario ancho-total" type="button" data-pagar>${T.pagar}</button>
@@ -450,8 +453,8 @@
             <div class="acciones"><button class="boton pequeno oscuro" type="button" data-cancelar-si ${cancelacion === 'enviando' ? 'disabled' : ''}>${cancelacion === 'enviando' ? T.cancelando : T.cancelarSi}</button><button class="boton pequeno" type="button" data-cancelar-no ${cancelacion === 'enviando' ? 'disabled' : ''}>${T.cancelarNo}</button></div></div></div>` : '';
       const enlacesPlan = [datos.cancelable && !cancelacion ? `<button class="boton-enlace" type="button" data-cancelar>${T.cancelarSus}</button>` : '', enWhop(T.gestionar, 'enlace-whop')].filter(Boolean).join(' · ');
       const gestion = `${cancelar}${enlacesPlan ? `<p class="consejo">${enlacesPlan}</p>` : ''}`;
-      const plan = !pro ? `<p>${T.gratisTxt}</p>${ventajas}<div class="planes-cuenta">${boton('siempre', T.comprarSiempre, 'oscuro')}${boton('mensual', T.comprarMensual, 'primario')}</div><p class="consejo">${T.sinSuscripcion}</p>`
-        : datos.plan === 'mensual' ? `${ventajas}<div class="planes-cuenta">${datos.renueva === false ? boton('mensual', T.volverSuscribir, 'primario') : ''}${boton('siempre', T.pasarSiempre, 'oscuro')}</div><p class="consejo">${T.sinSuscripcion}</p>${gestion}`
+      const plan = !pro ? `<p>${T.gratisTxt}</p>${ventajas}${notaOferta()}<div class="planes-cuenta">${boton('siempre', conOferta(T.comprarSiempre), 'oscuro')}${boton('mensual', T.comprarMensual, 'primario')}</div><p class="consejo">${T.sinSuscripcion}</p>`
+        : datos.plan === 'mensual' ? `${ventajas}${notaOferta()}<div class="planes-cuenta">${datos.renueva === false ? boton('mensual', T.volverSuscribir, 'primario') : ''}${boton('siempre', conOferta(T.pasarSiempre), 'oscuro')}</div><p class="consejo">${T.sinSuscripcion}</p>${gestion}`
           : `${ventajas}${gestion}`;
       const lista = (datos.dispositivos || []).map((n) => `<li><span class="nav-icono" aria-hidden="true">${/iPhone|Android|iPad/.test(n.nombre) ? '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>'}</span>
         <span class="nav-texto"><b>${escH(n.nombre || T.navegador)}</b><small>${n.este ? T.este : T.visto(relativo(n.visto))}</small></span>
@@ -482,6 +485,7 @@
         </section>
         <button class="boton ancho-total salir-cuenta" type="button" data-salir>${T.salir}</button>`;
     }
+    window.addEventListener('squadmeet:oferta', () => { if (fase === 'dentro') render(); });   // se ha acabado la oferta
     function render() {
       const err = error ? `<p class="error" role="alert">${escH(error)}</p>` : '';
       let html;

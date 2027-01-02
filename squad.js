@@ -1,4 +1,4 @@
-/* SquadMeet 1.7.6 · https://squadmeet.app/ */
+/* SquadMeet 1.7.7 · https://squadmeet.app/ */
 (function () {
 'use strict';
 // SquadMeet — señalización compartida por el anfitrión (squad.js) y los invitados (unirse/).
@@ -222,6 +222,83 @@ const SquadSenal = (() => {
   return { Cartero, Enlace, paquete, aleatorio, limitarVideo, servidoresIce, hayTurn };
 })();
 
+// SquadMeet — la oferta de Pro para siempre con fecha de fin: qué fiesta toca y cómo se dibuja. Es la misma pieza en la web
+// (sitio/oferta.js, con src/oferta-web.js) y en el panel (squad.js); la mete en los dos sitios scripts/construir.mjs.
+//   · El precio y la fecha van en config.json («oferta») y en senal/wrangler.jsonc (OFERTA), que es quien cobra.
+//   · El nombre sale del idioma y de la zona horaria, porque Reyes no es fiesta en todas partes: en EE. UU. o el Reino Unido no se
+//     celebra (allí es de Año Nuevo) y en Rumanía lo que hay el 6 de enero es Bobotează. Prueba: test/oferta.mjs.
+const SquadOferta = (() => {
+  // Con los nombres viejos de zona incluidos: Chrome sigue diciendo America/Buenos_Aires.
+  const LATINOS = 'America/(Argentina/.+|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Mazatlan|Chihuahua|Ojinaga|Ciudad_Juarez|Hermosillo|Tijuana|Ensenada|Santa_Isabel|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Bogota|Lima|Caracas|Guayaquil|La_Paz|Asuncion|Montevideo|Santiago|Punta_Arenas|Coyhaique|Havana|Santo_Domingo|Puerto_Rico|Sao_Paulo|Bahia|Fortaleza|Recife|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Porto_Acre|Araguaina|Maceio|Santarem|Eirunepe|Noronha)|Pacific/(Easter|Galapagos)';
+  const FRANCESES = 'Europe/(Paris|Monaco|Brussels|Luxembourg|Zurich)|America/(Martinique|Guadeloupe|Cayenne|St_Barthelemy|Marigot|Miquelon|Toronto|Montreal)|Indian/Reunion|Pacific/(Tahiti|Marquesas|Gambier|Noumea)';
+  const ZONAS = Object.entries({
+    yennayer: 'Africa/(Algiers|Casablanca|El_Aaiun)',
+    bobo: 'Europe/(Bucharest|Chisinau|Tiraspol)',
+    befana: 'Europe/(Rome|Vatican|San_Marino)',
+    epifania: 'Europe/(Stockholm|Helsinki|Mariehamn|Athens|Nicosia|Budapest|Sofia)|Asia/(Nicosia|Famagusta)',
+    // Navidad ortodoxa (o armenia), el 6 o el 7 de enero. Ucrania la pasó al 25 de diciembre.
+    navidad: 'Europe/(Belgrade|Podgorica|Skopje|Minsk|Moscow|Kaliningrad|Samara|Volgograd|Astrakhan|Saratov|Ulyanovsk|Kirov)|Asia/(Tbilisi|Yerevan|Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr)|Africa/(Addis_Ababa|Asmara|Asmera)',
+    reyes: `Europe/(Madrid|Andorra|Lisbon|Paris|Monaco|Brussels|Amsterdam|Luxembourg|Zurich|Busingen|Vaduz|Berlin|Vienna|Warsaw|Zagreb|Prague|Bratislava|Ljubljana)|Atlantic/(Canary|Madeira|Azores)|Africa/Ceuta|${LATINOS}`,
+  }).map(([fiesta, zonas]) => [fiesta, new RegExp(`^(${zonas})$`)]);
+  const NOMBRES = {
+    es: { reyes: 'Oferta de Reyes' },
+    pt: { reyes: 'Oferta de Reis' },
+    ro: { bobo: 'Ofertă de Bobotează' },
+    fr: { galette: 'Offre Galette des rois', yennayer: 'Offre Yennayer', nuevo: 'Offre du Nouvel An' },
+    en: { nuevo: 'New Year offer', reyes: 'Three Kings offer', befana: 'Befana offer', bobo: 'Bobotează offer', epifania: 'Epiphany offer', navidad: 'Christmas offer', yennayer: 'Yennayer offer' },
+  };
+  const DIBUJO = { reyes: ['coronas', 'morado'], galette: ['galette', 'morado'], nuevo: ['fiesta', 'rojo'], yennayer: ['fiesta', 'rojo'] };
+  const zonaDeAqui = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
+  function fiesta(lang, zona = zonaDeAqui()) {
+    const suyas = NOMBRES[lang] || NOMBRES.en, unica = Object.keys(suyas);
+    let cual = unica.length === 1 ? unica[0] : (ZONAS.find(([, r]) => r.test(zona)) || ['nuevo'])[0];
+    if (lang === 'fr' && cual !== 'yennayer') cual = new RegExp(`^(${FRANCESES})$`).test(zona) ? 'galette' : 'nuevo';
+    const [dibujo, tono] = DIBUJO[cual] || ['gorros', 'azul'];
+    return { cual, nombre: suyas[cual], dibujo, tono };
+  }
+
+  // ── El dibujo: tres amigos de la escena de la portada (Ana, Leo y Sara), vestidos para la fiesta, que se asoman a la tarjeta.
+  const N = '#141210', TRAZO = `stroke="${N}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const AMIGOS = {
+    ana: { x: 42, piel: '#8d5a3b', pelo: `<path d="M-22 2c-2-16 8-26 22-26s24 10 22 26c-4-10-12-14-22-14s-18 4-22 14z" fill="${N}"/>` },
+    leo: { x: 120, piel: '#e8b48a', pelo: `<path d="M-22-2c0-16 10-24 22-24s22 8 22 24c-5-7-9-9-14-10-9 4-22 4-30 10z" fill="#7a4a24" ${TRAZO}/>` },
+    sara: { x: 198, piel: '#c68b59', pelo: `<path d="M-25 14c-5-26 7-40 25-40s30 14 25 40l-7-20c-7 4-29 4-36 0z" fill="#c0392b" ${TRAZO}/>` },
+  };
+  const bolas = (sitios, color) => sitios.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${color}" stroke="${N}" stroke-width="2.4"/>`).join('');
+  const CORONAS = [
+    ['M-19-13l-4-21 12 8L0-43l11 17 12-8-4 21q-19 6-38 0z', [[-23, -35], [0, -45], [23, -35]]],
+    ['M-19-13l-3-19q11 7 12-1 5-8 10-9 5 1 10 9 1 8 12 1l-3 19q-19 6-38 0z', [[-22, -33], [0, -44], [22, -33]]],
+    ['M-19-13l-5-17 11 5-1-14 14 9 14-9-1 14 11-5-5 17q-19 6-38 0z', [[-24, -31], [-14, -40], [14, -40], [24, -31]]],
+  ];
+  const corona = (i, color, joya) => `<path d="${CORONAS[i][0]}" fill="${color}" ${TRAZO}/><path d="M-19-18q19 6 38 0" fill="none" stroke="${N}" stroke-width="2.4"/>${bolas(CORONAS[i][1], joya)}<path d="M0-30l4 5-4 5-4-5z" fill="${joya}" stroke="${N}" stroke-width="2"/>`;
+  const cucurucho = (color, raya) => `<path d="M-15-15L0-50l15 35q-15 6-30 0z" fill="${color}"/><path d="M-9-27q9 5 18 0M-5-39q5 3 10 0" fill="none" stroke="${raya}" stroke-width="4"/><path d="M-15-15L0-50l15 35q-15 6-30 0z" fill="none" ${TRAZO}/><circle cy="-51" r="5.5" fill="${raya}" stroke="${N}" stroke-width="2.6"/>`;
+  const gorro = (color) => `<path d="M-21-10c-3-34 45-34 42 0z" fill="${color}" ${TRAZO}/><rect x="-24" y="-16" width="48" height="11" rx="5.5" fill="#fff" ${TRAZO}/><circle cy="-38" r="6.5" fill="#fff" stroke="${N}" stroke-width="2.8"/>`;
+  const estrella = (x, y, r) => `<path d="M${[...Array(10)].map((_, i) => { const a = (i / 5 - 0.5) * Math.PI, q = i % 2 ? r * 0.46 : r; return `${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('L')}z" fill="#ffd43b" ${TRAZO}/>`;
+  const PUESTO = {
+    coronas: { ana: corona(0, '#2fd38a', '#fff'), leo: corona(1, '#ffd43b', '#ff6b57'), sara: corona(2, '#5b8cff', '#ffd43b') },
+    galette: { leo: corona(0, '#ffd43b', '#ff6b57') },   // en Francia, la corona es de quien encuentra el haba en el roscón: una
+    gorros: { ana: gorro('#5b8cff'), leo: gorro('#dc0d2b'), sara: gorro('#2fd38a') },
+    fiesta: { ana: cucurucho('#5b8cff', '#ffd43b'), leo: cucurucho('#ffd43b', '#dc0d2b'), sara: cucurucho('#2fd38a', '#fff') },
+  };
+  // Miran abajo, al precio; los dos sin corona de la galette miran al que la tiene.
+  function cabeza(quien, dibujo) {
+    const { x, piel, pelo } = AMIGOS[quien], puesto = PUESTO[dibujo][quien], [dx, dy] = puesto ? [0, 2.2] : [quien === 'ana' ? 2.4 : -2.4, -1.6];
+    const ojos = [-8, 8].map((o) => `<circle cx="${o}" cy="2" r="5.6" fill="#fff" stroke="${N}" stroke-width="2.4"/><circle cx="${o + dx}" cy="${2 + dy}" r="2.7" fill="${N}"/>`).join('');
+    return `<g transform="translate(${x} 64)"><g class="of-cabeza of-${quien}">${quien === 'ana' && !puesto ? `<circle cy="-24" r="12" fill="${N}"/>` : ''}<circle r="22" cy="4" fill="${piel}" stroke="${N}" stroke-width="3"/>${pelo}<g class="of-ojos">${ojos}</g>${quien === 'leo' ? `<path d="M-2.4 1h4.8" stroke="${N}" stroke-width="2.4"/>` : ''}${puesto || ''}</g></g>`;
+  }
+  const CONFETI = [[12, 24, '#ffd43b', 20], [78, 14, '#fff', -25], [84, 46, '#2fd38a', 40], [160, 18, '#5b8cff', 15], [156, 48, '#ffd43b', -30], [230, 28, '#fff', 35]];
+  function amigos(dibujo) {
+    const detras = dibujo === 'gorros' ? `<g class="of-cabeza of-vara"><path d="M81 80V30" stroke="${N}" stroke-width="7"/><path d="M81 80V30" stroke="#e0a458" stroke-width="2.6"/>${estrella(81, 22, 17)}</g>`
+      : dibujo === 'fiesta' ? CONFETI.map(([x, y, c, g]) => `<rect x="${x - 4}" y="${y - 3}" width="8" height="6" rx="1.5" transform="rotate(${g} ${x} ${y})" fill="${c}" stroke="${N}" stroke-width="2"/>`).join('') : '';
+    const manos = Object.values(AMIGOS).map(({ x, piel }) => [x - 29, x + 29].map((m) => `<g transform="translate(${m} 7)"><rect x="-8" y="-5" width="16" height="13" rx="6" fill="${piel}" stroke="${N}" stroke-width="2.6"/><path d="M-2.7 1.5v5M2.7 1.5v5" stroke="${N}" stroke-width="2"/></g>`).join('')).join('');
+    return `<svg class="of-asomados" viewBox="0 0 240 76" aria-hidden="true">${detras}${Object.keys(AMIGOS).map((q) => cabeza(q, dibujo)).join('')}</svg><svg class="of-manos" viewBox="0 0 240 16" aria-hidden="true">${manos}</svg>`;
+  }
+  // El de la barra: una corona, la estrella de quien va cantando por las casas o un cucurucho.
+  const icono = (dibujo) => (dibujo === 'gorros' ? `<svg class="of-icono" viewBox="0 0 40 40" aria-hidden="true">${estrella(20, 21, 17)}</svg>`
+    : `<svg class="of-icono" viewBox="${dibujo === 'fiesta' ? '-22 -58 44 48' : '-28 -50 56 41'}" aria-hidden="true">${dibujo === 'fiesta' ? cucurucho('#5b8cff', '#ffd43b') : corona(0, '#ffd43b', '#ff6b57')}</svg>`);
+  return { fiesta, amigos, icono };
+})();
+
 // SquadMeet — núcleo del anfitrión. Corre dentro de ome.tv: la extensión lo inyecta al empezar a
 // cargar la página y el marcador del móvil lo añade cuando ya está cargada.
 //
@@ -241,7 +318,7 @@ function iniciarSquad() {
   const EN_EXTENSION = '__EXTENSION__' === 'si';
   // La de Chrome Web Store: solo ahí se puede escribir una reseña.
   const DE_TIENDA = '__TIENDA__' === 'si';
-  const VERSION = '1.7.6';
+  const VERSION = '1.7.7';
   const MAX_GRATIS = 3, MAX_PRO = 5;  // amigos por grupo: gratis y con Pro
   const API = 'https://senal.squadmeet.app/api/';
   // «Continuar con Google» (solo con la extensión: el inicio de sesión acaba en squadmeet.app y el puente
@@ -347,8 +424,8 @@ function iniciarSquad() {
       agotadoTexto: 'Mañana tienes otros 45 minutos. Para seguir ahora, hazte Pro:',
       agotadoTextoPausa: 'Tu grupo está en pausa. Invita a alguien, gana 30 minutos y sigue con los mismos amigos, o hazte Pro. Mañana tienes otros 45 minutos.',
       agotadoTextoExtra: 'Mañana tienes otros 45 minutos. Para seguir ahora, invita a alguien y gana 30 más, o hazte Pro:',
-      ofertaLema: 'Precio de Navidad', ofertaSube: 'El 1 de enero sube a 5,99 €', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '2,49 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
-      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
+      ofertaHasta: (d) => `Hasta el ${d}`, ofertaLuego: (p) => `Luego, ${p}`, ofertaComprar: (p) => `Comprar por ${p}`, ofertaMini: (p) => `Pro por ${p}`, ofertaMes: '2,49 € al mes', ofertaUnidades: [['día', 'días'], ['hora', 'horas'], ['min', 'min']],
+      proSiempre: '5,99 €', proSiempreSub: 'para siempre', proMensual: '2,49 €', proMensualSub: 'al mes',
       ventajasPro: ['Sin límite de tiempo', 'Hasta 5 amigos en el grupo', 'HD para tus amigos', 'Chat del grupo y votos'],
       cancelar: 'Cancelar',
       correoEtiqueta: 'Tu correo (será tu cuenta: úsalo también al pagar)', correoPlaceholder: 'tucorreo@ejemplo.com',
@@ -461,8 +538,8 @@ function iniciarSquad() {
       agotadoTexto: 'Tomorrow you get another 45 minutes. To keep going now, go Pro:',
       agotadoTextoPausa: 'Your group is paused. Invite someone, get 30 minutes and carry on with the same friends, or go Pro. Tomorrow you get another 45 minutes.',
       agotadoTextoExtra: 'Tomorrow you get another 45 minutes. To keep going now, invite someone and get 30 more, or go Pro:',
-      ofertaLema: 'Christmas price', ofertaSube: 'Goes up to €5.99 on January 1', ofertaComprar: 'Buy for €4.99', ofertaMes: '€2.49 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
-      proSiempre: '€4.99', proSiempreEnero: '€5.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
+      ofertaHasta: (d) => `Until ${d}`, ofertaLuego: (p) => `Then ${p}`, ofertaComprar: (p) => `Buy for ${p}`, ofertaMini: (p) => `Pro for ${p}`, ofertaMes: '€2.49 a month', ofertaUnidades: [['day', 'days'], ['hour', 'hours'], ['min', 'min']],
+      proSiempre: '€5.99', proSiempreSub: 'forever', proMensual: '€2.49', proMensualSub: 'a month',
       ventajasPro: ['No time limit', 'Up to 5 friends in the group', 'HD for your friends', 'Group chat and voting'],
       cancelar: 'Cancel',
       correoEtiqueta: 'Your email (it becomes your account: pay with it too)', correoPlaceholder: 'you@example.com',
@@ -575,8 +652,8 @@ function iniciarSquad() {
       agotadoTexto: 'Demain, tu auras 45 minutes de plus. Pour continuer maintenant, passe à Pro :',
       agotadoTextoPausa: 'Ton groupe est en pause. Invite quelqu’un, gagne 30 minutes et continue avec les mêmes amis, ou passe à Pro. Demain, tu auras 45 minutes de plus.',
       agotadoTextoExtra: 'Demain, tu auras 45 minutes de plus. Pour continuer maintenant, invite quelqu’un et gagne 30 minutes, ou passe à Pro :',
-      ofertaLema: 'Prix de Noël', ofertaSube: 'Passe à 5,99 € le 1er janvier', ofertaComprar: 'Acheter pour 4,99 €', ofertaMes: '2,49 € par mois', ofertaUnidades: [['jour', 'jours'], ['heure', 'heures'], ['min', 'min']],
-      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'pour toujours', proMensual: '2,49 €', proMensualSub: 'par mois',
+      ofertaHasta: (d) => `Jusqu’au ${d}`, ofertaLuego: (p) => `Ensuite, ${p}`, ofertaComprar: (p) => `Acheter pour ${p}`, ofertaMini: (p) => `Pro pour ${p}`, ofertaMes: '2,49 € par mois', ofertaUnidades: [['jour', 'jours'], ['heure', 'heures'], ['min', 'min']],
+      proSiempre: '5,99 €', proSiempreSub: 'pour toujours', proMensual: '2,49 €', proMensualSub: 'par mois',
       ventajasPro: ['Sans limite de temps', 'Jusqu’à 5 amis dans le groupe', 'HD pour tes amis', 'Chat du groupe et votes'],
       cancelar: 'Annuler',
       correoEtiqueta: 'Ton e-mail (ce sera ton compte : utilise-le aussi pour payer)', correoPlaceholder: 'toi@exemple.com',
@@ -689,8 +766,8 @@ function iniciarSquad() {
       agotadoTexto: 'Amanhã tens outros 45 minutos. Para continuar agora, adere ao Pro:',
       agotadoTextoPausa: 'O teu grupo está em pausa. Convida alguém, ganha 30 minutos e continua com os mesmos amigos, ou adere ao Pro. Amanhã tens outros 45 minutos.',
       agotadoTextoExtra: 'Amanhã tens outros 45 minutos. Para continuar agora, convida alguém e ganha mais 30, ou adere ao Pro:',
-      ofertaLema: 'Preço de Natal', ofertaSube: 'Sobe para 5,99 € a 1 de janeiro', ofertaComprar: 'Comprar por 4,99 €', ofertaMes: '2,49 € por mês', ofertaUnidades: [['dia', 'dias'], ['hora', 'horas'], ['min', 'min']],
-      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'para sempre', proMensual: '2,49 €', proMensualSub: 'por mês',
+      ofertaHasta: (d) => `Até ${d}`, ofertaLuego: (p) => `Depois, ${p}`, ofertaComprar: (p) => `Comprar por ${p}`, ofertaMini: (p) => `Pro por ${p}`, ofertaMes: '2,49 € por mês', ofertaUnidades: [['dia', 'dias'], ['hora', 'horas'], ['min', 'min']],
+      proSiempre: '5,99 €', proSiempreSub: 'para sempre', proMensual: '2,49 €', proMensualSub: 'por mês',
       ventajasPro: ['Sem limite de tempo', 'Até 5 amigos no grupo', 'HD para os teus amigos', 'Chat do grupo e votos'],
       cancelar: 'Cancelar',
       correoEtiqueta: 'O teu e-mail (será a tua conta: usa-o também para pagar)', correoPlaceholder: 'tu@exemplo.com',
@@ -803,8 +880,8 @@ function iniciarSquad() {
       agotadoTexto: 'Mâine ai alte 45 de minute. Ca să continui acum, treci la Pro:',
       agotadoTextoPausa: 'Grupul tău este în pauză. Invită pe cineva, primești 30 de minute și continui cu aceiași prieteni, sau treci la Pro. Mâine ai alte 45 de minute.',
       agotadoTextoExtra: 'Mâine ai alte 45 de minute. Ca să continui acum, invită pe cineva și primești încă 30, sau treci la Pro:',
-      ofertaLema: 'Preț de Crăciun', ofertaSube: 'Crește la 5,99 € pe 1 ianuarie', ofertaComprar: 'Cumpără cu 4,99 €', ofertaMes: '2,49 € pe lună', ofertaUnidades: [['zi', 'zile'], ['oră', 'ore'], ['min', 'min']],
-      proSiempre: '4,99 €', proSiempreEnero: '5,99 €', proSiempreSub: 'pentru totdeauna', proMensual: '2,49 €', proMensualSub: 'pe lună',
+      ofertaHasta: (d) => `Până pe ${d}`, ofertaLuego: (p) => `Apoi, ${p}`, ofertaComprar: (p) => `Cumpără cu ${p}`, ofertaMini: (p) => `Pro la ${p}`, ofertaMes: '2,49 € pe lună', ofertaUnidades: [['zi', 'zile'], ['oră', 'ore'], ['min', 'min']],
+      proSiempre: '5,99 €', proSiempreSub: 'pentru totdeauna', proMensual: '2,49 €', proMensualSub: 'pe lună',
       ventajasPro: ['Fără limită de timp', 'Până la 5 prieteni în grup', 'HD pentru prietenii tăi', 'Chatul grupului și voturi'],
       cancelar: 'Anulează',
       correoEtiqueta: 'E-mailul tău (va fi contul tău: folosește-l și la plată)', correoPlaceholder: 'tu@exemplu.com',
@@ -2634,10 +2711,13 @@ function iniciarSquad() {
   // El día cambia a medianoche, hora de España, igual que en el servidor.
   const DIA = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
   const hoy = () => DIA.format(new Date());
-  let plan = { pendientes: [], pro: false, plan: null, hasta: 0, fin: 0, renueva: true, gestion: '', cuenta: false, dia: hoy(), restantes: GRATIS, limite: GRATIS, extra: false, cada: 120, error: '' };
+  // Una oferta de Pro para siempre, si la hay: la dice el servidor (OFERTA en senal/wrangler.jsonc), con sus precios y su fecha de fin.
+  const ofertaValida = (o) => (o && o.hasta > Date.now() && /^\d+\.\d\d$/.test(o.precio) && /^\d+\.\d\d$/.test(o.luego) ? { hasta: o.hasta, precio: o.precio, luego: o.luego } : null);
+  let plan = { pendientes: [], pro: false, plan: null, hasta: 0, fin: 0, renueva: true, gestion: '', cuenta: false, dia: hoy(), restantes: GRATIS, limite: GRATIS, extra: false, cada: 120, error: '', oferta: null };
   try {
     const g = JSON.parse(localStorage.getItem(CLAVE_USO));
     if (g) {
+      plan.oferta = ofertaValida(g.oferta);
       plan.pro = !!g.pro;
       plan.plan = g.plan || null;
       plan.hasta = g.hasta || 0;
@@ -2680,7 +2760,7 @@ function iniciarSquad() {
   }
   const correoGuardado = () => { try { return localStorage.getItem(CLAVE_CORREO) || ''; } catch { return ''; } };
   function guardarPlan() {
-    try { localStorage.setItem(CLAVE_USO, JSON.stringify({ pro: plan.pro, plan: plan.plan, hasta: plan.hasta, fin: plan.fin, renueva: plan.renueva, gestion: plan.gestion, cuenta: plan.cuenta, dia: plan.dia, restantes: plan.restantes - gasto, limite: plan.limite, extra: plan.extra })); } catch {}
+    try { localStorage.setItem(CLAVE_USO, JSON.stringify({ pro: plan.pro, plan: plan.plan, hasta: plan.hasta, fin: plan.fin, renueva: plan.renueva, gestion: plan.gestion, cuenta: plan.cuenta, dia: plan.dia, restantes: plan.restantes - gasto, limite: plan.limite, extra: plan.extra, oferta: plan.oferta })); } catch {}
   }
 
   // El puente contesta con el dispositivo y el correo del almacén de la extensión (y vuelve a avisar si
@@ -2723,7 +2803,7 @@ function iniciarSquad() {
     planLeido = Date.now();
     ponerParada(d.pausa === true);
     gasto = Math.max(0, gasto - enviados);
-    Object.assign(plan, { pendientes: Array.isArray(d.pendientes) ? d.pendientes : [], pro: !!d.pro, plan: d.plan || null, hasta: d.hasta || 0, fin: d.fin || 0, renueva: d.renueva !== false, gestion: typeof d.gestion === 'string' ? d.gestion : '', cuenta: !!d.cuenta, dia: d.dia || hoy(), restantes: d.restantes, limite: d.limite, extra: !!d.extra, cada: d.cada || 120, error: d.error || '' });
+    Object.assign(plan, { pendientes: Array.isArray(d.pendientes) ? d.pendientes : [], pro: !!d.pro, plan: d.plan || null, hasta: d.hasta || 0, fin: d.fin || 0, renueva: d.renueva !== false, gestion: typeof d.gestion === 'string' ? d.gestion : '', cuenta: !!d.cuenta, dia: d.dia || hoy(), restantes: d.restantes, limite: d.limite, extra: !!d.extra, cada: d.cada || 120, error: d.error || '', oferta: ofertaValida(d.oferta) });
     if (restantes() > 60) {
       if (aviso && (aviso === t.ultimoMinuto || aviso === t.acabaConversacion)) aviso = '';
       avisadoMinuto = false;
@@ -3175,6 +3255,7 @@ a.boton { text-decoration: none; color: var(--tinta); }
 .oscuro { background: var(--tinta); color: var(--papel); box-shadow: 3px 3px 0 var(--coral); }
 a.boton.oscuro { color: var(--papel); }
 .whatsapp { background: var(--verde); }
+.boton.whatsapp { padding-inline: 8px; }   /* en portugués, el texto no cabía en una línea */
 .secundario { background: var(--blanco); }
 .peligro { background: var(--blanco); box-shadow: none; border-width: 2px; height: 40px; }
 .peligro:hover:not(:disabled) { background: var(--coral); box-shadow: none; transform: none; }
@@ -3280,16 +3361,23 @@ a.boton.oscuro { color: var(--papel); }
 .plan-mini { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: auto; padding: 8px 6px; text-align: center; line-height: 1.15; }
 .plan-mini b { font-size: 17px; font-weight: 900; }
 .plan-mini small { font-size: 11.5px; font-weight: 700; }
-.oferta { position: relative; margin-top: 13px; padding: 30px 12px 12px; display: flex; flex-direction: column; gap: 9px; background: var(--amarillo); border: 3px solid var(--tinta); border-radius: 13px; }
-.oferta .luces { position: absolute; left: 0; top: -1px; width: 100%; height: auto; pointer-events: none; }
-.oferta .lema { position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; background: var(--verde); border: 2px solid var(--tinta); border-radius: 7px; padding: 2px 9px; font-size: 13px; font-weight: 900; }
+.oferta { position: relative; margin-top: 62px; padding: 20px 12px 12px; display: flex; flex-direction: column; gap: 9px; background: var(--amarillo); border: 3px solid var(--tinta); border-radius: 13px; }
+[data-tono="morado"] { --fuerte: #5b21b6; --suave: #c9b6ff; } [data-tono="azul"] { --fuerte: #1d3fae; --suave: #b5e0ff; } [data-tono="rojo"] { --fuerte: #c8102e; --suave: var(--verde); }
+.of-asomados, .of-manos { position: absolute; left: 50%; width: 186px; height: auto; margin-left: -93px; pointer-events: none; }
+.of-asomados { bottom: calc(100% + 3px); overflow: hidden; } .of-manos { top: -8px; }
+.oferta .lema { align-self: flex-start; background: var(--suave); border: 2px solid var(--tinta); border-radius: 7px; padding: 2px 9px; font-size: 14px; font-weight: 900; transform: rotate(-1.5deg); }
 .oferta .precio { margin: 0; display: flex; align-items: baseline; gap: 7px; font-weight: 700; font-size: 14px; }
-.oferta .precio b { font-size: 42px; color: #dc0d2b; line-height: 1; font-weight: 900; letter-spacing: -.03em; }
-.oferta .sube { margin: 0 -12px; padding: 6px 12px; background: var(--verde); border-block: 2px solid var(--tinta); font-size: 13.5px; font-weight: 800; }
-.oferta .boton.oscuro { background: #dc0d2b; color: #fff; box-shadow: 3px 3px 0 var(--tinta); }
+.oferta .precio b { font-size: 42px; color: var(--fuerte); line-height: 1; font-weight: 900; letter-spacing: -.03em; }
+.oferta .sube { margin: 0 -12px; padding: 6px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; background: var(--suave); border-block: 2px solid var(--tinta); font-size: 13.5px; font-weight: 600; }
+.oferta .sube b { font-weight: 800; }
+.oferta .boton.oscuro { background: var(--fuerte); color: #fff; box-shadow: 3px 3px 0 var(--tinta); }
 .oferta .cuenta { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .oferta .cuenta span { display: grid; justify-items: center; background: var(--tinta); color: var(--papel); border-radius: 8px; padding: 6px 2px 5px; font-size: 12px; font-weight: 700; line-height: 1.2; }
 .oferta .cuenta b { font-size: 20px; line-height: 1.1; font-weight: 900; color: var(--amarillo); font-variant-numeric: tabular-nums; }
+.mas.de-oferta { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 5px 10px; background: var(--suave); color: var(--tinta); border: 2px solid var(--tinta); border-radius: 10px; font-size: 13.5px; line-height: 1.2; text-align: left; text-decoration: none; }
+.mas.de-oferta:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.mas.de-oferta b { display: block; font-weight: 900; }
+.of-icono { width: 24px; height: 22px; flex: none; }
 .ventajas { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--tinta-2); }
 .ventajas li::before { content: "✓ "; font-weight: 900; color: var(--tinta); }
 
@@ -3753,7 +3841,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
       <div class="fila"><span>${t.tiempoHoy}</span><span class="reloj">${mmss(quedan)}</span></div>
       <span class="barra"><i style="width:${Math.min(100, (quedan / plan.limite) * 100)}%"></i></span>
       ${plan.extra ? '' : `<span class="gana">${t.gana30}</span>${filaRedes(true)}`}
-      <button class="mas" data-accion="muro">${t.hazPro}</button>
+      ${minutosOferta() < 0 ? `<button class="mas" data-accion="muro">${t.hazPro}</button>` : `<button class="mas de-oferta" data-accion="muro" data-tono="${FIESTA.tono}">${SquadOferta.icono(FIESTA.dibujo)}<span><b>${FIESTA.nombre}</b> ${t.ofertaMini(euros(plan.oferta.precio))}</span></button>`}
       ${plan.cuenta ? '' : `<button class="mas suave" data-accion="entrar">${t.entrar}</button>`}
     </div>`;
   }
@@ -3773,24 +3861,26 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     }
     return `<p class="nota">${t.proActivo('siempre')}</p>${lineaCuenta()}`;
   }
-  // Precio de Navidad: mientras dure, el muro (también al acabarse el tiempo gratis) enseña la oferta con su cuenta
-  // atrás. Al acabar el 31 (hora de España) vuelve solo a los precios de siempre: antes hay que subir el de Whop.
-  const OFERTA_FIN = Date.parse('2026-12-31T23:59:59+01:00');
-  const minutosOferta = () => Math.floor((OFERTA_FIN - Date.now()) / 60000);
+  // La oferta de Pro para siempre, mientras dure: el muro (también al acabarse el tiempo gratis) la enseña con su cuenta atrás y vuelve
+  // solo al precio normal. El nombre, los colores y los amigos que se asoman van con la fiesta de cada país (src/oferta.js).
+  const minutosOferta = () => (plan.oferta ? Math.floor((plan.oferta.hasta - Date.now()) / 60000) : -1);
+  const euros = (n) => (lengua === 'en' ? `€${n}` : `${n.replace('.', ',')}\u00a0€`);
+  const FIESTA = SquadOferta.fiesta(lengua);
   let ofertaPintada = -1;
   function vistaOferta() {
-    const m = ofertaPintada = minutosOferta();
+    const m = ofertaPintada = minutosOferta(), o = plan.oferta;
     const v = [Math.floor(m / 1440), Math.floor(m / 60) % 24, m % 60];
-    return `<div class="oferta">
-        <svg class="luces" viewBox="0 0 360 36" aria-hidden="true"><path d="M0 4q20 10 40 7t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40-7" fill="none" stroke="#141210" stroke-width="3"/><path d="M20 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="20" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/><path d="M60 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="60" cy="26" rx="6.5" ry="8" fill="#2fd38a" stroke="#141210" stroke-width="3"/><path d="M100 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="100" cy="22" rx="6.5" ry="8" fill="#5b8cff" stroke="#141210" stroke-width="3"/><path d="M140 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="140" cy="26" rx="6.5" ry="8" fill="#ffffff" stroke="#141210" stroke-width="3"/><path d="M180 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="180" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/><path d="M220 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="220" cy="26" rx="6.5" ry="8" fill="#2fd38a" stroke="#141210" stroke-width="3"/><path d="M260 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="260" cy="22" rx="6.5" ry="8" fill="#5b8cff" stroke="#141210" stroke-width="3"/><path d="M300 14v5" stroke="#141210" stroke-width="3"/><ellipse cx="300" cy="26" rx="6.5" ry="8" fill="#ffffff" stroke="#141210" stroke-width="3"/><path d="M340 9v5" stroke="#141210" stroke-width="3"/><ellipse cx="340" cy="22" rx="6.5" ry="8" fill="#ff6b57" stroke="#141210" stroke-width="3"/></svg><span class="lema">${t.ofertaLema}</span>
-        <p class="precio"><b>${t.proSiempre}</b> ${t.proSiempreSub}</p>
-        <p class="sube">${t.ofertaSube}</p>
+    return `<div class="oferta" data-tono="${FIESTA.tono}">
+        ${SquadOferta.amigos(FIESTA.dibujo)}
+        <span class="lema">${FIESTA.nombre}</span>
+        <p class="precio"><b>${euros(o.precio)}</b> ${t.proSiempreSub}</p>
+        <p class="sube"><b>${t.ofertaHasta(new Date(o.hasta).toLocaleDateString(lengua === 'en' ? 'en-US' : lengua, { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }))}</b><span>${t.ofertaLuego(euros(o.luego))}</span></p>
         <p class="cuenta" role="timer">${v.map((n, i) => `<span><b>${n}</b>${t.ofertaUnidades[i][n === 1 ? 0 : 1]}</span>`).join('')}</p>
-        <button class="boton oscuro" data-accion="pagar" data-plan="siempre">${t.ofertaComprar}</button>
+        <button class="boton oscuro" data-accion="pagar" data-plan="siempre">${t.ofertaComprar(euros(o.precio))}</button>
       </div>
       <button class="boton secundario" data-accion="pagar" data-plan="mensual">${t.ofertaMes}</button>`;
   }
-  setInterval(() => { if (raiz && raiz.querySelector('.oferta') && minutosOferta() !== ofertaPintada) pintarPanel(); }, 5000);
+  setInterval(() => { if (raiz && (raiz.querySelector('.oferta') ? minutosOferta() !== ofertaPintada : minutosOferta() < 0 && raiz.querySelector('.de-oferta'))) pintarPanel(); }, 5000);
   function vistaParada() {
     const correo = plan.cuenta && correoGuardado();
     return `<div class="muro">
@@ -3804,7 +3894,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
   function vistaMuro() {
     // Pagar en Whop (con la cuenta; si no hay, primero se entra) y Pro se activa solo.
     const planes = [
-      `<button class="boton oscuro plan-mini" data-accion="pagar" data-plan="siempre"><b>${t.proSiempreEnero}</b><small>${t.proSiempreSub}</small></button>`,
+      `<button class="boton oscuro plan-mini" data-accion="pagar" data-plan="siempre"><b>${t.proSiempre}</b><small>${t.proSiempreSub}</small></button>`,
       `<button class="boton primario plan-mini" data-accion="pagar" data-plan="mensual"><b>${t.proMensual}</b><small>${t.proMensualSub}</small></button>`,
     ].join('');
     const campo = `<div class="fila-clave"><input class="campo" data-conservar="correo" type="email" inputmode="email" value="${esc(correoPedido || correoGuardado())}" placeholder="${esc(t.correoPlaceholder)}" aria-label="${esc(t.correoPlaceholder)}" autocomplete="email" spellcheck="false"></div>`;

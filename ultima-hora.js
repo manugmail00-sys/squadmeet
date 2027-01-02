@@ -1,13 +1,14 @@
-// SquadMeet — última hora de una oferta. La carga portada.js solo cuando queda menos de una hora y se quita sola al acabar.
+// SquadMeet — última hora de una oferta. La carga oferta.js solo cuando queda menos de una hora y se quita sola al acabar.
 //   Barra fija con el reloj y el botón de comprar; pop-up (una vez por navegador) y tarjeta con las nueve luces, que se
 //   apagan una a una según pasa la hora (cada luz son 6 min 40 s). Al verlas, el reloj baja de 60:00 a lo que queda y las
-//   luces gastadas se apagan a la vez. Para otra oferta: la fecha, en portada.js; los precios, aquí (A y B). El plazo y el
+//   luces gastadas se apagan a la vez. La fecha y los precios (A y B) son los de la oferta (squadmeetOferta). El plazo y el
 //   precio que dice son los de verdad. Con «reducir movimiento», todo quieto. No sale a quien es Pro. Prueba: test/ultima-hora.mjs.
 (() => {
-  const yo = document.currentScript, FIN = Number(yo && yo.dataset.fin), VIVO = !!(yo && yo.dataset.vivo);
+  const yo = document.currentScript, O = window.squadmeetOferta, VIVO = !!(yo && yo.dataset.vivo);
+  if (!O) return;
+  const FIN = O.fin, A = O.precio, B = O.luego;
   const HORA = 3600, LUCES = 9, LUZ = HORA / LUCES;
   const lang = document.documentElement.lang.slice(0, 2);
-  const [A, B] = lang === 'en' ? ['€4.99', '€5.99'] : ['4,99 €', '5,99 €'];
   const T = {
     es: { etiqueta: 'Última hora', ahora: `Pro para siempre por ${A}`, sube: `y sube a ${B}`, dos: `${A}, luego ${B}`, cinta: `A las 00:00 sube a ${B}`, zona: 'hora de España', compra: 'Comprar', boton: `Comprar por ${A}`, que: 'Sin límite de tiempo, hasta 5 amigos, HD y chat.', calma: 'Un solo pago. Si no te convence, te devolvemos el dinero en los 14 días siguientes.', gratis: 'Probarlo gratis primero', cerrar: 'Cerrar', quedan: (m) => `La oferta acaba en ${m} min` },
     en: { etiqueta: 'Last hour', ahora: `Pro forever for ${A}`, sube: `then it’s ${B}`, dos: `${A}, then ${B}`, cinta: `Goes up to ${B} at midnight`, zona: 'Spain time', compra: 'Buy', boton: `Buy for ${A}`, que: 'No time limit, up to 5 friends, HD and chat.', calma: 'One payment. If you’re not happy, we refund you within 14 days.', gratis: 'Try it free first', cerrar: 'Close', quedan: (m) => `The offer ends in ${m} min` },
@@ -64,7 +65,10 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
 @media (max-width: 389px) { .uh-pro { display: none; } }
 @media (max-width: 350px) { .uh-barra { padding: 6px 8px; gap: 7px; } .uh-ir { column-gap: 7px; } .uh-cifras { font-size: 18px; padding: 7px 5px 6px; } .uh-corto { font-size: 14px; } .uh-dos { font-size: 12.5px; } .uh-comprar { padding: 0 10px; font-size: 14px; } }
 
-.pegatina.uh-pegatina { background: #dc0d2b; color: #fff; }
+.uh-tira { position: absolute; left: 0; top: -1px; width: 100%; height: auto; }
+.plan.con-luces { --fuerte: #c8102e; --suave: var(--verde); padding-top: 52px; }
+.uh-pop { --suave: var(--verde); }
+.pegatina.uh-pegatina, .plan.con-luces .pegatina.uh-pegatina { background: #dc0d2b; color: #fff; }
 .uh-luces { overflow: visible; }
 .uh-luces ellipse { transform-box: fill-box; transform-origin: 50% 0; transition: fill .2s; }
 .uh-luces .uh-halo { fill: #fffbe8; opacity: .85; transition: opacity .3s; }
@@ -72,7 +76,7 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
 .uh-luces ellipse.uh-apagada { fill: #7d7357; }
 @media (prefers-reduced-motion: no-preference) { .uh-luces ellipse.uh-gastando { animation: uh-parpadeo 2.6s linear infinite; } }
 @keyframes uh-parpadeo { 0%, 82%, 90%, 100% { fill-opacity: 1; } 85%, 95% { fill-opacity: .15; } }
-.uh-cinta { line-height: 1.25; }
+.uh-cinta { display: block; line-height: 1.25; font-weight: 700; }
 .uh-cinta small { font-size: 14px; font-weight: 500; white-space: nowrap; }
 .uh-reloj { margin: 16px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .uh-reloj > span { display: flex; justify-content: center; align-items: baseline; padding: 13px 4px 11px; border-radius: 10px; background: var(--tinta); color: var(--amarillo); font: 400 40px/1 var(--titulo); transition: background .3s, color .3s; }
@@ -84,7 +88,7 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
 
 .uh-pop { max-width: 430px; overflow: visible; background: var(--amarillo); padding: 56px 24px 14px; }
 .uh-pop::backdrop { background: rgba(20, 18, 16, .7); }
-.uh-pop .navi-luces { left: 0; top: 0; }
+.uh-pop .uh-tira { left: 0; top: 0; }
 .uh-pop > .pegatina { position: absolute; top: -37px; left: 20px; z-index: 2; font-size: 18px; transform: rotate(-3deg); }
 .uh-pop .cerrar-dialogo { top: 32px; width: 44px; height: 44px; }
 .uh-pop h2 { font-size: 25px; margin: 0 44px 6px 0; }
@@ -106,12 +110,12 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
   .uh-pop .uh-reloj { grid-area: 1 / 2 / 3; margin: 0 40px 10px 0; align-self: start; } .uh-pop .boton { grid-area: 3 / 2; align-self: end; margin: 0; }
   .uh-pop .uh-cinta { grid-area: 4 / 1 / 5 / 3; margin: 14px -22px 0; padding-inline: 22px; } .uh-pop .uh-gratis { grid-area: 5 / 1; margin: 4px 0 0; padding: 0; } .uh-pop .uh-mini { grid-area: 5 / 2; align-self: center; margin-top: 6px; text-align: left; font-size: 13px; }
 }
-@media (max-height: 350px), (max-height: 560px) and (max-width: 559px) { .uh-pop { overflow-y: auto; padding-top: 16px; } .uh-pop .navi-luces { display: none; } .uh-pop > .pegatina { position: static; display: table; margin-bottom: 10px; } .uh-pop[open] { display: block; } .uh-pop .cerrar-dialogo { top: 8px; } .uh-pop .uh-reloj { margin: 12px 0; } }
+@media (max-height: 350px), (max-height: 560px) and (max-width: 559px) { .uh-pop { overflow-y: auto; padding-top: 16px; } .uh-pop .uh-tira { display: none; } .uh-pop > .pegatina { position: static; display: table; margin-bottom: 10px; } .uh-pop[open] { display: block; } .uh-pop .cerrar-dialogo { top: 8px; } .uh-pop .uh-reloj { margin: 12px 0; } }
 @media (min-width: 901px) { .cookies { margin-left: 0; margin-right: auto; } }`;
 
   const CIFRA = '<i><b>0</b></i>';
-  const LUCES_SVG = `<svg class="navi-luces" viewBox="0 0 360 36" aria-hidden="true"><path d="M0 4q20 10 40 7t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40-7" fill="none" stroke="#141210" stroke-width="3"/>${[...Array(LUCES)].map((_, i) => `<path d="M${20 + i * 40} ${i % 2 ? 14 : 9}v5" stroke="#141210" stroke-width="3"/><ellipse cx="${20 + i * 40}" cy="${i % 2 ? 26 : 22}" rx="6.5" ry="8" fill="${['#ff6b57', '#2fd38a', '#5b8cff', '#ffffff'][i % 4]}" stroke="#141210" stroke-width="3"/>`).join('')}</svg>`;
-  const CINTA = `<p class="navi-cinta uh-cinta">${T.cinta} <small>(${T.zona})</small></p>`;
+  const LUCES_SVG = `<svg class="uh-tira" viewBox="0 0 360 36" aria-hidden="true"><path d="M0 4q20 10 40 7t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40-7" fill="none" stroke="#141210" stroke-width="3"/>${[...Array(LUCES)].map((_, i) => `<path d="M${20 + i * 40} ${i % 2 ? 14 : 9}v5" stroke="#141210" stroke-width="3"/><ellipse cx="${20 + i * 40}" cy="${i % 2 ? 26 : 22}" rx="6.5" ry="8" fill="${['#ff6b57', '#2fd38a', '#5b8cff', '#ffffff'][i % 4]}" stroke="#141210" stroke-width="3"/>`).join('')}</svg>`;
+  const CINTA = `<p class="of-cinta uh-cinta">${T.cinta} <small>(${T.zona})</small></p>`;
   const RELOJ = `<p class="uh-reloj" aria-hidden="true"><span>${CIFRA}${CIFRA}<small>min</small></span><span>${CIFRA}${CIFRA}<small>s</small></span></p>`;
   const celdas = (el) => [...el.querySelectorAll('i > b')];
   const a_la_vista = () => document.visibilityState === 'visible';
@@ -192,7 +196,7 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
     </div>`);
   const lector = barra.querySelector('.uh-lector'), arriba = { b: celdas(barra), ocupado: false };
   barra.querySelector('.uh-comprar').href = boton.href;
-  document.querySelectorAll('.navi-barra').forEach((e) => e.remove());
+  document.querySelectorAll('.of-barra').forEach((e) => e.remove());
   cabecera.before(barra);
   const medir = () => document.documentElement.style.setProperty('--uh-alto', `${barra.offsetHeight}px`);
   medir();
@@ -205,30 +209,31 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
     boton.focus({ preventScroll: true });
   });
 
-  // ── La tarjeta: en español e inglés ya lleva luces, cinta y reloj; en los demás idiomas se ponen ahora. ──
-  let luces = plan.querySelector('.navi-luces');
-  if (!luces) { luces = crear(LUCES_SVG); pegatina.after(luces); }
+  // ── La tarjeta: las luces cuelgan del canto y las sujetan los amigos que se asoman. ──
+  const luces = crear(LUCES_SVG);
+  plan.prepend(luces);
   plan.classList.add('con-luces');
-  plan.querySelectorAll('.navi-cinta, .navi-reloj').forEach((e) => e.remove());
+  plan.classList.remove('of-escondidos');
+  plan.querySelectorAll('.of-cinta, .of-reloj, .letra-pequena').forEach((e) => e.remove());
   const reloj = crear(RELOJ);
   precio.after(crear(CINTA), reloj);
   boton.textContent = T.boton;
   const tarjeta = escena(luces, reloj, boton);
   boton.after(crear(`<p class="letra-pequena">${T.calma}</p>`));
   let girada = false;
-  const girar = () => {   // la pegatina «Precio de Navidad» se da la vuelta y pone «Última hora»
+  const girar = () => {   // la pegatina con el nombre de la oferta se da la vuelta y pone «Última hora»
     if (girada) return;
     girada = true;
     const cambiar = () => { pegatina.textContent = T.etiqueta; pegatina.classList.add('uh-pegatina'); };
-    const giro = mover(pegatina, [{ transform: 'rotate(3deg) rotateX(0)' }, { transform: 'rotate(3deg) rotateX(90deg)' }], 170, 'ease-in');
+    const giro = mover(pegatina, [{ transform: 'rotate(-2deg) rotateX(0)' }, { transform: 'rotate(-2deg) rotateX(90deg)' }], 170, 'ease-in');
     if (!giro) { cambiar(); return; }
-    giro.onfinish = () => { cambiar(); mover(pegatina, [{ transform: 'rotate(3deg) rotateX(-90deg)' }, { transform: 'rotate(3deg) rotateX(0)' }], 280, REBOTE); };
+    giro.onfinish = () => { cambiar(); mover(pegatina, [{ transform: 'rotate(-2deg) rotateX(-90deg)' }, { transform: 'rotate(-2deg) rotateX(0)' }], 280, REBOTE); };
   };
   const ojo = new IntersectionObserver((es) => { for (const e of es) { tarjeta.visto = e.isIntersecting; if (e.isIntersecting && !(pop && pop.open)) { girar(); tarjeta.empezar(); } } }, { rootMargin: '0px 0px -10% 0px' });
 
   // ── El pop-up: una vez por navegador, al llegar la hora o a los 4 s de entrar (antes, si ya está bajando). No sale a
   //    quien está mirando la tarjeta, viene a los precios, acaba de instalar o pagar, o tiene otra ventana abierta. ──
-  const VISTO = 'squadmeet:navidad', YA = 'ultima-hora';
+  const VISTO = 'squadmeet:navidad', YA = `ultima-hora-${new Date(FIN).toISOString().slice(0, 10)}`;   // una vez por oferta
   const cookies = document.getElementById('aviso-cookies');
   let pop = null, mira = 0, tapadas = false, ventana = null;
   const visto = () => { clearInterval(mira); try { localStorage.setItem(VISTO, YA); } catch {} };
@@ -247,7 +252,7 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
       </dialog>`);
     if (!pop.showModal) { pop = null; return; }
     document.body.append(pop);
-    ventana = escena(pop.querySelector('.navi-luces'), pop.querySelector('.uh-reloj'), pop.querySelector('.boton'));
+    ventana = escena(pop.querySelector('.uh-tira'), pop.querySelector('.uh-reloj'), pop.querySelector('.boton'));
     ventana.visto = true;
     ventana.alumbrar(quedan());
     poner(ventana, quedan());
@@ -294,13 +299,9 @@ html { scroll-padding-top: var(--uh-alto, 0px); }
     estilo.remove();
     document.documentElement.style.removeProperty('--uh-alto');
     document.documentElement.classList.remove('uh-final');
-    plan.innerHTML = antes;
-    plan.className = clase;
     plan.style.scrollMarginTop = '';
-    if (acabada) {
-      document.querySelectorAll('[data-navidad]').forEach((e) => e.remove());
-      plan.classList.remove('con-luces');
-    } else plan.querySelectorAll('.navi-reloj').forEach((e) => e.remove());
+    if (acabada) O.quitar();   // vuelve la tarjeta de siempre
+    else { plan.innerHTML = antes; plan.className = clase; }
     window.__ultimaHora = false;
   };
   const tic = () => {

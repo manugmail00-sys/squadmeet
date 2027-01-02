@@ -112,42 +112,4 @@
       if (window.gtag) window.gtag('event', 'ver_video');
     });
   }
-
-  // Precio de Navidad: cuenta atrás hasta el 31 a las 23:59:59 (hora de España); al acabar, quita la oferta.
-  const relojes = [...document.querySelectorAll('.navi-reloj')];
-  if (relojes.length) {
-    const FIN = Date.parse('2026-12-31T23:59:59+01:00');
-    const U = T.unidades;
-    const queda = document.querySelector('.navi-barra .queda');
-    let cada;
-    const pintar = () => {
-      const min = Math.floor((FIN - Date.now()) / 60000);
-      if (min < 0) {
-        clearInterval(cada);
-        document.querySelectorAll('[data-navidad]').forEach((e) => e.remove());
-        document.querySelectorAll('.con-luces').forEach((e) => e.classList.remove('con-luces'));
-        return;
-      }
-      const v = [Math.floor(min / 1440), Math.floor(min / 60) % 24, min % 60];
-      for (const r of relojes) [...r.children].forEach((c, i) => { c.firstElementChild.textContent = v[i]; c.lastElementChild.textContent = U[i][v[i] === 1 ? 0 : 1]; });
-      for (const r of relojes) r.hidden = false;
-      queda.textContent = T.acaba;
-      v.forEach((n, i) => { const b = document.createElement('b'); b.textContent = n; queda.append(b, ` ${i ? ['', 'h', 'min'][i] : U[0][n === 1 ? 0 : 1]} `); });
-    };
-    cada = setInterval(pintar, 5000);
-    pintar();
-  }
-
-  // Última hora de la oferta (los cinco idiomas): barra fija con el reloj y luces que se apagan (ultima-hora.js). Solo se
-  // descarga entonces; si la página ya estaba abierta, al llegar la hora.
-  const FIN_OFERTA = Date.parse('2026-12-31T23:59:59+01:00'), falta = FIN_OFERTA - Date.now();
-  if (falta > 0 && falta < 864e5) {
-    setTimeout(() => {
-      const s = document.createElement('script');
-      s.src = '/ultima-hora.js?v=7486695d65';
-      s.dataset.fin = FIN_OFERTA;
-      if (falta > 3600e3) s.dataset.vivo = '1';
-      document.body.append(s);
-    }, Math.max(0, falta - 3600e3));
-  }
 })();

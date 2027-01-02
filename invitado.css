@@ -143,5 +143,9 @@ a.boton { text-decoration: none; color: var(--tinta); background: var(--blanco);
 #fin.vuelve #fin-nota { order: 3; }
 #fin.vuelve #fin-movil { order: 4; }
 a.fin-volver { display: flex; align-items: center; justify-content: center; }
-.espera { position: absolute; left: 50%; top: calc(42% + 92px); transform: translateX(-50%); padding: 12px 16px; color: #fff; font-weight: 700; font-size: 15px; text-align: center; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+/* El aviso y, debajo, el enlace: en columna, para que un aviso de varias líneas no lo tape. */
+.centro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: calc(100% - 48px); max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+@media (max-height: 640px) { .centro { top: 48%; } }   /* en un móvil bajito, sin tapar tu cámara */
+.centro .cartel { position: static; transform: none; max-width: 100%; }
+.espera { pointer-events: auto; padding: 12px 16px; color: #fff; font-weight: 700; font-size: 15px; text-align: center; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
 .espera[hidden] { display: none; }

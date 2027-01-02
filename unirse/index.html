@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../icono-180.png">
 <link rel="preload" href="../fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../invitado.css?v=6774624e5e">
+<link rel="stylesheet" href="../invitado.css?v=6076e04f5e">
 </head>
 <body>
 <main>
@@ -41,8 +41,10 @@
   <section id="llamada" class="pantalla" hidden>
     <video id="remoto" playsinline autoplay></video>
     <video id="yo" class="pip" muted playsinline autoplay></video>
-    <div id="estado" class="cartel"><span class="girando"></span><span id="estado-texto" data-t="conectandoAmigo">Conectando con tu amigo…</span></div>
-    <a id="espera" class="espera" href="/" target="_blank" rel="noopener" hidden data-t="esperaCrea">Crea tu propio grupo</a>
+    <div class="centro">
+      <div id="estado" class="cartel"><span class="girando"></span><span id="estado-texto" data-t="conectandoAmigo">Conectando con tu amigo…</span></div>
+      <a id="espera" class="espera" href="/" target="_blank" rel="noopener" hidden data-t="esperaCrea">Crea tu propio grupo</a>
+    </div>
     <button id="sonido" class="cartel" hidden data-t="activarSonido">Toca para activar el sonido</button>
     <p id="aviso" class="aviso" role="status" hidden></p>
     <p id="grabando" class="grabando-ahora" role="status" hidden><i aria-hidden="true"></i><span id="grabando-texto"></span></p>
@@ -95,8 +97,8 @@
   </section>
 </main>
 
-<script src="../web.js?v=458e56ba7a"></script>
-<script src="../senal.js?v=613fbee0b6"></script>
+<script src="../web.js?v=fdef3b352a"></script>
+<script src="../senal.js?v=19baa91014"></script>
 <script src="../invitado.js?v=07f82f73cf"></script>
 </body>
 </html>
