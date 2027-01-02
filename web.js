@@ -97,18 +97,28 @@
   const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   // La extensión de la tienda no tiene su puente aquí dentro: se habla con ella por un puerto y se pasa a los
   // mismos avisos. (chrome.runtime solo existe en la página si hay una extensión que admite squadmeet.app.)
-  const EXTENSION = 'hnmjiheaaadglbiocheafgeiecooibji';
-  let puerto = null;
+  // Cada tienda le da su identificador; en Edge también se puede instalar la de Chrome. Si una no contesta, se
+  // prueba la otra, y se sigue con la que haya contestado.
+  const EXTENSIONES = ['hnmjiheaaadglbiocheafgeiecooibji', 'lionfmfegkobgjkekglmlmgakjpkpehd'];
+  if (/\bEdg\//.test(navigator.userAgent)) EXTENSIONES.reverse();
+  let puerto = null, turno = 0, fallos = 0;
   const abrirPuerto = () => {
     if (puerto || !(window.chrome && chrome.runtime && chrome.runtime.connect)) return puerto;
     try {
-      puerto = chrome.runtime.connect(EXTENSION, { name: 'squadmeet' });
+      puerto = chrome.runtime.connect(EXTENSIONES[turno], { name: 'squadmeet' });
+      let contesta = false;
       puerto.onMessage.addListener((m) => {
+        contesta = true; fallos = 0;
         if (VALIDO.test(m.dispositivo || '')) ponerL(CLAVE_D, m.dispositivo);
         ponerL(CLAVE_C, m.correo || '');
         window.postMessage({ tipo: 'squadmeet:puente', motivo: m.motivo, dispositivo: m.dispositivo, correo: m.correo }, location.origin);
       });
-      puerto.onDisconnect.addListener(() => { void chrome.runtime.lastError; puerto = null; });
+      puerto.onDisconnect.addListener(() => {
+        void chrome.runtime.lastError; puerto = null;
+        if (contesta) return;
+        turno = (turno + 1) % EXTENSIONES.length;
+        if (++fallos < EXTENSIONES.length) preguntar(); else fallos = 0;
+      });
     } catch { puerto = null; }
     return puerto;
   };
