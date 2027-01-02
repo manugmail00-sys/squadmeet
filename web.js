@@ -721,6 +721,20 @@
     fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que: 'invitado-instala' }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   }, true);
 
+  // Lo mismo con quien llega por el enlace de un creador (creador.js lo deja apuntado en esta pestaña).
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !(/^(chromewebstore\.google|microsoftedge\.microsoft)\.com$/.test(a.hostname) || a.matches('[data-guia]') || /\.zip$|\/(favorito|bookmark|favori|marcaj)\//.test(a.pathname))) return;
+    let creador = '';
+    try {
+      creador = sessionStorage.getItem('squadmeet:creador');
+      if (!creador || localStorage.getItem('squadmeet:medido:creador-instala:' + creador)) return;
+      localStorage.setItem('squadmeet:medido:creador-instala:' + creador, '1');
+    } catch { return; }
+    const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
+    fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que: 'creador-instala:' + creador }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  }, true);
+
   // Lo que se hace en la web (Google Analytics, y solo si se ha aceptado): ir a la tienda, empezar la guía y comprar.
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');

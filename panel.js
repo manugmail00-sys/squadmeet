@@ -164,7 +164,8 @@
         cuadro('Navegadores que graban por día', nota('clip').trim(), grafico(ds, [{ nombre: 'graban', color: 'c1', f: (d) => M(d, 'clip') }], num, 'Navegadores que graban clips por día')),
         cuadro('Invitados por día', nota('invitado').trim(), grafico(ds, [{ nombre: 'invitados', color: 'c1', f: (d) => M(d, 'invitado') }], num, 'Invitados por día')),
         cuadro('Qué hacen con el clip', 'Navegadores, una vez al día.', barras([['Lo graban', t('clip'), num(t('clip'))], ['Lo reciben', t('clip-amigo'), num(t('clip-amigo'))], ['Lo guardan', t('clip-guardar'), num(t('clip-guardar'))], ['Lo llevan a TikTok', t('clip-tiktok'), num(t('clip-tiktok'))]])),
-        cuadro('De invitado a usuario', '', barras([['Invitados', t('invitado'), num(t('invitado'))], ['Van a instalarlo', t('invitado-instala'), num(t('invitado-instala'))], ['Se mandan el enlace al ordenador', t('invitado-envia'), num(t('invitado-envia'))]]))));
+        cuadro('De invitado a usuario', '', barras([['Invitados', t('invitado'), num(t('invitado'))], ['Van a instalarlo', t('invitado-instala'), num(t('invitado-instala'))], ['Se mandan el enlace al ordenador', t('invitado-envia'), num(t('invitado-envia'))]])),
+        ...[['ionut', 'Ionut V']].map(([c, n]) => cuadro(`Enlace de ${n}`, `squadmeet.app/${c}, una vez por navegador.`, t('creador:' + c) ? barras([['Entran', t('creador:' + c), num(t('creador:' + c))], ['Van a instalarlo', t('creador-instala:' + c), num(t('creador-instala:' + c)), pct(t('creador-instala:' + c), t('creador:' + c))]]) : vacio('Aún no ha entrado nadie.')))));
   }
   function tienda(ds) {
     const fotos = Object.keys(datos.tienda).sort(), u = datos.tienda[fotos.at(-1)], c = datos.consola;
