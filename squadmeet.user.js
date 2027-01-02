@@ -18,27 +18,78 @@
 /* SquadMeet 1.7.7 · https://squadmeet.app/ */
 (function () {
 'use strict';
+// Las dos puertas de nuestro servidor. En España, durante el fútbol, las operadoras cortan las direcciones que Cloudflare da allí a
+// senal.squadmeet.app; senal2.squadmeet.app es el mismo servidor por otras que no cortan (senal/wrangler.jsonc). Se usa la primera y, si
+// no abre, la segunda, que se recuerda una hora. Sin corte no cambia nada ni hay peticiones de más.
+// La usan el panel y la página del amigo (dentro de senal.js) y la web: scripts/construir.mjs la copia en sitio/web.js.
+function crearPuertas(bases) {
+  const CLAVE = 'squadmeet:puerta', RECUERDO = 3600e3, PACIENCIA = 1500;
+  let desde = 0; // cuándo se pasó a la segunda
+  try { desde = Number(localStorage.getItem(CLAVE)) || 0; } catch {}
+  const actual = () => (bases[1] && desde && Math.abs(Date.now() - desde) < RECUERDO ? 1 : 0);
+  function usar(i) {
+    if (i === actual()) return;
+    desde = i ? Date.now() : 0;
+    try { if (i) localStorage.setItem(CLAVE, String(desde)); else localStorage.removeItem(CLAVE); } catch {}
+  }
+  // Una petición mínima, para saber si por ahí se llega.
+  async function abre(i) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), PACIENCIA);
+    try { return (await fetch(bases[i] + 'hola', { cache: 'no-store', credentials: 'omit', signal: c.signal })).ok; } catch { return false; } finally { clearTimeout(t); }
+  }
+  // Cortada: la de ahora no abre y la otra sí. Si no abre ninguna es que no hay internet, y no se cambia.
+  const cortada = () => Promise.all([abre(actual()), abre(1 - actual())]).then(([esta, otra]) => !esta && otra);
+  // Como fetch, por la puerta que abra. Cuando una petición falla o tarda se miran las dos, y solo se repite por la otra si esa está
+  // cortada: así, porque el servidor vaya lento, nunca sale dos veces un código ni un pago.
+  async function pedir(ruta, opciones = {}) {
+    const i = actual(), corte = new AbortController();
+    let r = null, fallo = null;
+    const intento = fetch(bases[i] + ruta, { ...opciones, signal: corte.signal }).then((x) => { r = x; }, (e) => { fallo = e; });
+    if (bases[1]) {
+      await Promise.race([intento, new Promise((f) => setTimeout(f, PACIENCIA))]);
+      if (!r) {
+        const mirar = cortada();
+        if (await Promise.race([mirar, intento.then(() => !r && mirar)]) && !r) {
+          corte.abort();
+          usar(1 - i);
+          return fetch(bases[1 - i] + ruta, opciones);
+        }
+      }
+    }
+    await intento;
+    if (!r) throw fallo;
+    return r;
+  }
+  // Mira la de ahora sin esperar a necesitarla. Devuelve si ha habido que cambiar.
+  async function comprobar() {
+    const i = actual();
+    if (!bases[1] || await abre(i) || !await abre(1 - i)) return false;
+    usar(1 - i);
+    return true;
+  }
+  return { actual, usar, pedir, comprobar, base: () => bases[actual()] };
+}
+
 // SquadMeet — señalización compartida por el anfitrión (squad.js) y los invitados (unirse/).
 // Nuestro servidor (senal/worker.js) solo hace de cartero: reenvía OFFER/ANSWER/CANDIDATE entre ids
 // dentro de la sala del grupo, que se llama como el id del anfitrión. Habla el protocolo de PeerJS y
 // nuestros datos viajan en `metadata`. El vídeo y el audio nunca pasan por él: van directos entre
 // navegadores.
 //
-// De reserva está el servidor público de PeerJS. En España, durante los partidos de LaLiga, algunas
-// operadoras bloquean IPs de Cloudflare, que es donde está el nuestro; el de PeerJS va por otras. El
-// anfitrión está siempre en los dos; cada amigo usa el primero que le responde y, si allí no encuentra
-// al anfitrión, prueba el otro. El anfitrión contesta por el mismo por el que le llegó cada amigo.
+// Se llega a él por dos puertas (src/puertas.js, que va pegado delante de este archivo): en España, durante
+// el fútbol, las operadoras cortan la primera. Las dos llevan a la misma sala, así que da igual por cuál
+// entre cada uno.
 
 const SQUAD_ICE = [{"urls":["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
 
 const SquadSenal = (() => {
-  const PRINCIPAL = 'wss://senal.squadmeet.app/sala/';
-  const RESERVA = 'wss://0.peerjs.com:443/peerjs?key=peerjs&version=1.5.5';
-  const SERVIDORES = [
-    (sala, id, token) => `${PRINCIPAL}${encodeURIComponent(sala)}?id=${encodeURIComponent(id)}&token=${token}`,
-    (sala, id, token) => `${RESERVA}&id=${encodeURIComponent(id)}&token=${token}`,
-  ];
+  const NUESTRO = ['wss://senal.squadmeet.app/sala/', 'wss://senal2.squadmeet.app/sala/'].filter(Boolean);
+  // Cada servidor, con sus puertas. Solo queda el nuestro: el público de PeerJS, que era la reserva, abre la
+  // conexión y la corta al primer mensaje (visto el 31/12/2026), y el amigo perdía ahí medio minuto.
+  const SERVIDORES = [NUESTRO.map((u) => (sala, id, token) => `${u}${encodeURIComponent(sala)}?id=${encodeURIComponent(id)}&token=${token}`)];
+  const puertas = crearPuertas(NUESTRO.map((u) => u.replace(/^ws/, 'http').replace(/\/sala\/$/, '/api/')));
   const LATIDO_MS = 5000;
+  const RELEVO_MS = 2500; // lo que se espera a una puerta antes de llamar también a la otra
 
   function aleatorio(n) {
     const letras = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -47,11 +98,13 @@ const SquadSenal = (() => {
     return s;
   }
 
-  // Conexión con un servidor. Si se corta, vuelve a entrar con el mismo id y token.
+  // Conexión con un servidor. Si se corta, vuelve a entrar con el mismo id y token. Si tiene dos puertas y la
+  // primera no contesta en 2,5 s, o falla antes, se llama también a la otra y se queda la que conteste: nunca
+  // las dos, porque el servidor cierra la conexión vieja del mismo id.
   // alEstado recibe 'conectando' | 'abierto' | 'id-ocupado' | 'error'.
   class Buzon {
-    constructor({ url, sala, id, token, alMensaje, alEstado }) {
-      this.url = url;
+    constructor({ urls, sala, id, token, alMensaje, alEstado }) {
+      this.urls = urls;
       this.sala = sala;
       this.id = id;
       this.token = token;
@@ -60,16 +113,30 @@ const SquadSenal = (() => {
       this.cola = [];
       this.intentos = 0;
       this.cerrado = false;
+      this.ws = null;             // la que ha contestado
+      this.llamando = new Set();  // las que aún no
       this.conectar();
     }
 
     conectar() {
       if (this.cerrado) return;
       this.alEstado('conectando');
+      this.porLlamar = this.urls.map((_, i) => i);
+      if (this.urls[1] && puertas.actual()) this.porLlamar.reverse();
+      this.llamar();
+    }
+
+    llamar() {
+      clearTimeout(this.relevo);
+      const i = this.porLlamar.shift();
+      if (i === undefined) return;
+      if (this.porLlamar.length) this.relevo = setTimeout(() => this.llamar(), RELEVO_MS);
       let ws;
-      try { ws = new WebSocket(this.url(this.sala, this.id, this.token)); } catch { return; }
-      this.ws = ws;
+      try { ws = new WebSocket(this.urls[i](this.sala, this.id, this.token)); } catch { this.llamar(); return; }
+      this.llamando.add(ws);
       ws.onmessage = (e) => {
+        if (this.ws !== ws) this.quedarse(ws, i);
+        this.mudo = 0;
         let m;
         try { m = JSON.parse(e.data); } catch { return; }
         if (m.type === 'OPEN') {
@@ -86,17 +153,50 @@ const SquadSenal = (() => {
           this.alMensaje(m);
         }
       };
-      ws.onclose = () => {
-        this.abierto = false;
-        clearInterval(this.latido);
-        if (this.cerrado || this.idOcupado) return;
-        this.alEstado('conectando');
-        const espera = Math.min(10000, 1000 * 2 ** this.intentos++);
-        this.reintento = setTimeout(() => this.conectar(), espera);
-      };
+      ws.onclose = () => this.caida(ws);
+    }
+
+    quedarse(ws, i) {
+      clearTimeout(this.relevo);
+      this.porLlamar = [];
+      this.llamando.delete(ws);
+      for (const otra of this.llamando) this.colgar(otra);
+      this.llamando.clear();
+      this.ws = ws;
+      if (this.urls[1]) puertas.usar(i);
+      clearInterval(this.latido);
       this.latido = setInterval(() => {
-        if (ws.readyState === 1) ws.send('{"type":"HEARTBEAT"}');
+        // El servidor contesta a cada latido. Si faltan dos respuestas, la conexión está muerta aunque el navegador
+        // aún no lo sepa: es lo que pasa cuando el corte empieza con el grupo ya abierto.
+        if (this.mudo >= 2) {
+          this.colgar(ws);
+          this.caida(ws);
+        } else if (ws.readyState === 1) {
+          ws.send('{"type":"HEARTBEAT"}');
+          this.mudo++;
+        }
       }, LATIDO_MS);
+    }
+
+    colgar(ws) {
+      ws.onmessage = ws.onclose = null;
+      ws.close();
+    }
+
+    caida(ws) {
+      if (this.cerrado) return;
+      if (this.ws !== ws) {
+        this.llamando.delete(ws);
+        if (this.porLlamar.length) { this.llamar(); return; }
+        if (this.ws || this.llamando.size) return;
+      }
+      this.ws = null;
+      this.abierto = false;
+      clearInterval(this.latido);
+      if (this.idOcupado) return;
+      this.alEstado('conectando');
+      const espera = Math.min(10000, 1000 * 2 ** this.intentos++);
+      this.reintento = setTimeout(() => this.conectar(), espera);
     }
 
     enviar(type, dst, payload) {
@@ -107,22 +207,24 @@ const SquadSenal = (() => {
 
     cerrar() {
       this.cerrado = true;
+      this.abierto = false;
       clearTimeout(this.reintento);
+      clearTimeout(this.relevo);
       clearInterval(this.latido);
-      if (this.ws) this.ws.close();
+      for (const ws of [...this.llamando, this.ws]) if (ws) ws.close();
     }
   }
 
-  // Un buzón por servidor. Los mensajes que llegan traen `via` (por qué servidor), para contestar por
-  // el mismo. alEstado resume los dos: 'abierto' si hay alguno abierto.
+  // Un buzón por servidor (hoy, uno). Los mensajes que llegan traen `via` (por qué servidor), para contestar
+  // por el mismo. alEstado los resume: 'abierto' si hay alguno abierto.
   class Cartero {
     constructor({ sala, id, token, alMensaje, alEstado }) {
       this.alEstado = alEstado || (() => {});
       this.estados = SERVIDORES.map(() => 'conectando');
       this.resumen = '';
       this.esperando = [];
-      this.buzones = SERVIDORES.map((url, via) => new Buzon({
-        url, sala, id, token,
+      this.buzones = SERVIDORES.map((urls, via) => new Buzon({
+        urls, sala, id, token,
         alMensaje: (m) => { m.via = via; alMensaje(m); },
         alEstado: (estado, extra) => this.cambio(via, estado, extra),
       }));
@@ -163,20 +265,32 @@ const SquadSenal = (() => {
     }
   }
 
-  // STUN más las credenciales TURN que reparte /turn (una función de Cloudflare). Si no responde (o
-  // está bloqueada), se queda en STUN, que basta para casi todas las conexiones.
-  const TURN = 'https://squadmeet-73y6k.pages.dev/turn';
+  // STUN más las credenciales TURN que reparte /turn (una función de Cloudflare Pages). En España también se
+  // corta: si falla o tarda 1,5 s, se le piden además a nuestro servidor por la segunda puerta. Si no llegan, se
+  // queda en STUN, que basta para casi todas las conexiones, y se vuelven a pedir al minuto.
+  const TURN = ['https://squadmeet-73y6k.pages.dev/turn', ...NUESTRO.slice(1).map((u) => u.replace(/^ws/, 'http').replace(/\/sala\/$/, '/api/turn'))];
   let iceGuardado = null;
+  async function pedirTurn(url, limite) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(limite), cache: 'no-store' });
+    const { iceServers } = await r.json();
+    if (!r.ok || !Array.isArray(iceServers) || !iceServers.length) throw new Error('sin TURN');
+    return iceServers;
+  }
   async function servidoresIce() {
-    if (iceGuardado && Date.now() - iceGuardado.hora < 3600e3) return iceGuardado.lista;
-    let lista = SQUAD_ICE;
-    try {
-      const r = await fetch(TURN, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
-      const { iceServers } = await r.json();
-      if (r.ok && Array.isArray(iceServers) && iceServers.length) lista = [...SQUAD_ICE, ...iceServers];
-    } catch {}
-    iceGuardado = { lista, hora: Date.now() };
-    return lista;
+    if (iceGuardado && Date.now() < iceGuardado.hasta) return iceGuardado.lista;
+    const [una, otra] = puertas.actual() ? [...TURN].reverse() : TURN;
+    const primera = pedirTurn(una, 5000), turnos = [primera];
+    if (otra) {
+      turnos.push(new Promise((bien, mal) => {
+        let segunda = null;
+        const pedir = () => { segunda = segunda || pedirTurn(otra, 3500).then(bien, mal); };
+        const t = setTimeout(pedir, 1500);
+        primera.then(() => clearTimeout(t), pedir);
+      }));
+    }
+    const turn = await Promise.any(turnos).catch(() => null);
+    iceGuardado = { lista: turn ? [...SQUAD_ICE, ...turn] : SQUAD_ICE, hasta: Date.now() + (turn ? 3600e3 : 60e3) };
+    return iceGuardado.lista;
   }
   const hayTurn = (lista) => lista.some((s) => [].concat(s.urls).some((u) => /^turns?:/.test(u)));
 
@@ -236,7 +350,7 @@ const SquadSenal = (() => {
     }
   }
 
-  return { Cartero, Enlace, paquete, aleatorio, limitarVideo, servidoresIce, hayTurn };
+  return { Cartero, Enlace, paquete, aleatorio, limitarVideo, servidoresIce, hayTurn, puertas };
 })();
 
 // SquadMeet — la oferta de Pro para siempre con fecha de fin: qué fiesta toca y cómo se dibuja. Es la misma pieza en la web
@@ -337,7 +451,6 @@ function iniciarSquad() {
   const DE_TIENDA = '__TIENDA__' === 'si';
   const VERSION = '1.7.7';
   const MAX_GRATIS = 3, MAX_PRO = 5;  // amigos por grupo: gratis y con Pro
-  const API = 'https://senal.squadmeet.app/api/';
   // «Continuar con Google» (solo con la extensión: el inicio de sesión acaba en squadmeet.app y el puente
   // lo trae aquí). Sale si al construir hay Google configurado.
   const GOOGLE = 'si' === 'si';
@@ -2283,7 +2396,7 @@ function iniciarSquad() {
 
   const limpiarNombre = (n) => (typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
-  // via: por qué servidor ha llegado (el nuestro o el de reserva); se le contesta siempre por ahí.
+  // via: por qué servidor ha llegado (hoy solo hay uno); se le contesta siempre por ahí.
   async function recibirOferta(src, p, via) {
     const meta = p.metadata || {};
     if (!grupo || meta.app !== 'squadmeet' || !p.sdp || !p.connectionId) return;
@@ -2809,7 +2922,7 @@ function iniciarSquad() {
     const cuerpo = { dispositivo: dispositivo(), correo: correoGuardado(), version: VERSION, movil: esMovil(), ...extra };
     if (!cuerpo.correo) delete cuerpo.correo;
     // text/plain para que el navegador no tenga que preguntar antes (CORS sin petición previa).
-    const r = await fetch(API + ruta, { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', headers: { 'content-type': 'text/plain' } });
+    const r = await SquadSenal.puertas.pedir(ruta, { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', headers: { 'content-type': 'text/plain' } });
     const d = await r.json().catch(() => ({}));
     if (typeof d.pro !== 'boolean' || typeof d.restantes !== 'number') throw new Error(d.error || 'red');
     return d;
@@ -3578,7 +3691,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     return true;
   }
   function mandarMedida(cuerpo) {
-    fetch(API + 'medir', { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    SquadSenal.puertas.pedir('medir', { method: 'POST', body: JSON.stringify(cuerpo), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   }
   // De qué dependen los baneos: cuántas personas se ven y cuánto duran las charlas, en grupo y sin amigos, para comparar los
   // baneos con la misma cantidad de gente. Son sumas (las claves, en senal/api.js) que salen cada 5 minutos, con un baneo y al
@@ -3944,7 +4057,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
     return `<div class="muro">
       <h2>${t.entrarTitulo}</h2>
       <p class="texto">${t.entrarTexto}</p>
-      ${EN_EXTENSION && GOOGLE ? `<a class="boton secundario google" href="${esc(API)}google?l=${idioma}" target="_blank" rel="noopener">${ICONOS.google}${t.google}</a><p class="nota separador">${t.oCorreo}</p>` : ''}
+      ${EN_EXTENSION && GOOGLE && !SquadSenal.puertas.actual() ? `<a class="boton secundario google" href="${esc(SquadSenal.puertas.base())}google?l=${idioma}" target="_blank" rel="noopener">${ICONOS.google}${t.google}</a><p class="nota separador">${t.oCorreo}</p>` : ''}
       <div class="fila-clave"><input class="campo" data-conservar="correo" type="email" inputmode="email" value="${esc(correoPedido || correoGuardado())}" placeholder="${esc(t.correoPlaceholder)}" aria-label="${esc(t.correoPlaceholder)}" autocomplete="email" spellcheck="false" enterkeyhint="send"></div>
       ${mensajeClave ? `<p class="error">${esc(mensajeClave)}</p>` : ''}
       <button class="boton primario" data-accion="pedir-codigo" ${comprobando ? 'disabled' : ''}>${comprobando ? t.mandando : t.mandarCodigo}</button>

@@ -8,8 +8,7 @@ function medir(que, siempre) {
     if (localStorage.getItem(clave) === dia) return;
     localStorage.setItem(clave, dia);
   } catch { return; }
-  const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
-  fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  SquadSenal.puertas.pedir('medir', { method: 'POST', body: JSON.stringify({ que }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
 }
 
 // La página sale en el idioma del navegador de cada amigo, y se lo decimos al anfitrión para que
@@ -388,7 +387,6 @@ async function conectar() {
   if (pausaHasta && Date.now() > pausaHasta) return fin('pausa');
   cerrarIntento();
   const ice = await servidoresIce();
-  // Se empieza por un servidor ya abierto: si el nuestro está bloqueado, el de reserva.
   await cartero.listo(8000);
   if (terminado) return;
   const via = cartero.preferido(sinAnfitrion);
@@ -461,14 +459,14 @@ async function conectar() {
   }
   const nombre = $('nombre').value.replace(/\s+/g, ' ').trim().slice(0, 20);
   cartero.enviar('OFFER', anfitrion, paquete.sdp(pc.localDescription, cid, { app: 'squadmeet', v: 1, nombre, orientacion: orientacion(), idioma: IDIOMA, espejo, calma }), via);
-  // Por la reserva teniendo abierto el nuestro (allí no estaba el anfitrión): si no contesta pronto se vuelve al nuestro, que
-  // puede haber abierto entretanto. Antes se quedaba en la reserva y, tras la pausa por tiempo, el amigo no volvía.
-  const tanteo = via > 0 && cartero.estados[0] === 'abierto';
+  // El anfitrión contesta en el acto. Sin respuesta en 10 s, el mensaje se ha perdido (se le ha cortado la conexión con el servidor
+  // y aún no ha vuelto a entrar): se repite.
+  yo.sinRespuesta = setTimeout(() => { if (intento === yo && !yo.conectado) volverAProbar(0); }, 10000);
   yo.plazo = setTimeout(() => {
     if (intento !== yo || yo.conectado) return;
     sinAnfitrion.clear();
-    volverAProbar(0, tanteo ? T.noAbierto : sinConexion(yo));
-  }, tanteo ? 6000 : 30000);
+    volverAProbar(0, sinConexion(yo));
+  }, 30000);
 }
 
 // Tras dos intentos fallidos, lo más probable es la red (datos móviles sin servidor TURN).
@@ -493,6 +491,7 @@ function mensajeServidor(m) {
   }
   if (m.src !== anfitrion || !intento || p.connectionId !== intento.cid) return;
   if (m.type === 'ANSWER') {
+    clearTimeout(intento.sinRespuesta);
     if (p.metadata && p.metadata.rechazo === 'lleno') return fin('lleno');
     if (p.metadata && p.metadata.rechazo === 'agotado') return esperarPausa(p.metadata.pausa);
     // Con el anfitrión en el móvil, ligera desde el principio (sin esperar a su aviso).
@@ -514,6 +513,7 @@ function cerrarIntento() {
   if (!intento) return;
   const yo = intento;
   sinClips();
+  clearTimeout(intento.sinRespuesta);
   clearTimeout(intento.plazo);
   clearTimeout(intento.corte);
   intento.control.onclose = null;

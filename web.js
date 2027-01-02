@@ -11,7 +11,61 @@
   // por correo, con el botón de ese correo, con Google, o pagando aquí su primera compra con ese correo. Lo que «entra» es
   // este navegador (un identificador al azar). Con la extensión, su puente (puente.js) comparte ese
   // identificador y el correo con el panel de ome.tv: entrar, salir o pagar aquí vale allí al momento.
-  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
+  // <puertas> copia de src/puertas.js: la pone scripts/construir.mjs, no se toca aquí
+  // Las dos puertas de nuestro servidor. En España, durante el fútbol, las operadoras cortan las direcciones que Cloudflare da allí a
+  // senal.squadmeet.app; senal2.squadmeet.app es el mismo servidor por otras que no cortan (senal/wrangler.jsonc). Se usa la primera y, si
+  // no abre, la segunda, que se recuerda una hora. Sin corte no cambia nada ni hay peticiones de más.
+  // La usan el panel y la página del amigo (dentro de senal.js) y la web: scripts/construir.mjs la copia en sitio/web.js.
+  function crearPuertas(bases) {
+    const CLAVE = 'squadmeet:puerta', RECUERDO = 3600e3, PACIENCIA = 1500;
+    let desde = 0; // cuándo se pasó a la segunda
+    try { desde = Number(localStorage.getItem(CLAVE)) || 0; } catch {}
+    const actual = () => (bases[1] && desde && Math.abs(Date.now() - desde) < RECUERDO ? 1 : 0);
+    function usar(i) {
+      if (i === actual()) return;
+      desde = i ? Date.now() : 0;
+      try { if (i) localStorage.setItem(CLAVE, String(desde)); else localStorage.removeItem(CLAVE); } catch {}
+    }
+    // Una petición mínima, para saber si por ahí se llega.
+    async function abre(i) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), PACIENCIA);
+      try { return (await fetch(bases[i] + 'hola', { cache: 'no-store', credentials: 'omit', signal: c.signal })).ok; } catch { return false; } finally { clearTimeout(t); }
+    }
+    // Cortada: la de ahora no abre y la otra sí. Si no abre ninguna es que no hay internet, y no se cambia.
+    const cortada = () => Promise.all([abre(actual()), abre(1 - actual())]).then(([esta, otra]) => !esta && otra);
+    // Como fetch, por la puerta que abra. Cuando una petición falla o tarda se miran las dos, y solo se repite por la otra si esa está
+    // cortada: así, porque el servidor vaya lento, nunca sale dos veces un código ni un pago.
+    async function pedir(ruta, opciones = {}) {
+      const i = actual(), corte = new AbortController();
+      let r = null, fallo = null;
+      const intento = fetch(bases[i] + ruta, { ...opciones, signal: corte.signal }).then((x) => { r = x; }, (e) => { fallo = e; });
+      if (bases[1]) {
+        await Promise.race([intento, new Promise((f) => setTimeout(f, PACIENCIA))]);
+        if (!r) {
+          const mirar = cortada();
+          if (await Promise.race([mirar, intento.then(() => !r && mirar)]) && !r) {
+            corte.abort();
+            usar(1 - i);
+            return fetch(bases[1 - i] + ruta, opciones);
+          }
+        }
+      }
+      await intento;
+      if (!r) throw fallo;
+      return r;
+    }
+    // Mira la de ahora sin esperar a necesitarla. Devuelve si ha habido que cambiar.
+    async function comprobar() {
+      const i = actual();
+      if (!bases[1] || await abre(i) || !await abre(1 - i)) return false;
+      usar(1 - i);
+      return true;
+    }
+    return { actual, usar, pedir, comprobar, base: () => bases[actual()] };
+  }
+  // </puertas>
+  const puertas = crearPuertas(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? ['http://127.0.0.1:8787/api/'] : ['https://senal.squadmeet.app/api/', 'https://senal2.squadmeet.app/api/']);
+  window.squadmeetPuertas = puertas;
   const CLAVE_D = 'squadmeet:dispositivo', CLAVE_C = 'squadmeet:correo', CLAVE_E = 'squadmeet:cuenta';
   const es = (document.documentElement.lang || 'es') === 'es';
   const PAGINA_CUENTA = es ? '/cuenta/' : '/en/account/';
@@ -184,7 +238,7 @@
     if (!cuerpo.correo) delete cuerpo.correo;
     let d;
     try {
-      const r = await fetch(API + ruta, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(cuerpo) });
+      const r = await puertas.pedir(ruta, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(cuerpo) });
       d = await r.json();
     } catch { d = { error: 'red' }; }
     if (ruta !== 'acceder' && ruta !== 'salir' && (!extra.correo || extra.correo === correoActual())) guardarEstado(d);
@@ -517,7 +571,7 @@
         html = `${aviso()}<section class="caja-cuenta estrecha">
           <h2>${T.entraTitulo}</h2>
           <p>${T.entraTexto}</p>
-          ${conGoogle ? `<a class="boton google ancho-total" href="${API}google?l=${es ? 'es' : 'en'}"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffc107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#ff3d00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4caf50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976d2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${T.google}</a>
+          ${conGoogle && !puertas.actual() ? `<a class="boton google ancho-total" href="${puertas.base()}google?l=${es ? 'es' : 'en'}"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffc107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#ff3d00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4caf50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976d2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${T.google}</a>
             <p class="separador"><span>${T.oCorreo}</span></p>` : ''}
           <form class="formulario-pro" data-form="correo" novalidate>
             <label for="cuenta-correo">${T.correo}</label>
@@ -536,7 +590,13 @@
       if (campo) { campo.value = escrito; if (!escrito || teniaFoco === 'cuenta-codigo') campo.focus(); }
     }
     async function cargar() {
-      if (!correoActual()) { fase = 'fuera'; render(); return; }
+      if (!correoActual()) {
+        fase = 'fuera';
+        render();
+        // La vuelta de Google solo está dada de alta en la primera puerta: si está cortada, se entra con el código.
+        if (conGoogle && await puertas.comprobar() && fase === 'fuera') render();
+        return;
+      }
       const d = await api('cuenta');
       if (d.cuenta) { datos = d; fase = 'dentro'; }
       // Vuelve de pagar su primera compra y el aviso de Whop aún no ha llegado: entrará solo al llegar.
@@ -721,8 +781,7 @@
       if (!localStorage.getItem('squadmeet:medido:invitado') || localStorage.getItem('squadmeet:medido:invitado-instala')) return;
       localStorage.setItem('squadmeet:medido:invitado-instala', '1');
     } catch { return; }
-    const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
-    fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que: 'invitado-instala' }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    puertas.pedir('medir', { method: 'POST', body: JSON.stringify({ que: 'invitado-instala' }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   }, true);
 
   // Lo mismo con quien llega por el enlace de un creador (creador.js lo deja apuntado en esta pestaña).
@@ -735,8 +794,7 @@
       if (!creador || localStorage.getItem('squadmeet:medido:creador-instala:' + creador)) return;
       localStorage.setItem('squadmeet:medido:creador-instala:' + creador, '1');
     } catch { return; }
-    const api = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
-    fetch(api + 'medir', { method: 'POST', body: JSON.stringify({ que: 'creador-instala:' + creador }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    puertas.pedir('medir', { method: 'POST', body: JSON.stringify({ que: 'creador-instala:' + creador }), credentials: 'omit', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   }, true);
 
   // Lo que se hace en la web (Google Analytics, y solo si se ha aceptado): ir a la tienda, empezar la guía y comprar.

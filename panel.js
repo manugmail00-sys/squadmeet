@@ -3,7 +3,6 @@
 (() => {
   const caja = document.getElementById('panel');
   if (!caja || window.top !== window.self) return;
-  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/api/' : 'https://senal.squadmeet.app/api/';
   let datos = null, dias = 30, cargando = false, fallo = '';
   try { dias = [7, 30, 90].includes(+localStorage.getItem('squadmeet:panel')) ? +localStorage.getItem('squadmeet:panel') : 30; } catch {}
 
@@ -203,7 +202,7 @@
     if (!dispositivo || !correo) { fallo = 'cuenta'; datos = null; pintar(); return; }
     cargando = true; if (datos) pintar();
     try {
-      const r = await fetch(API + 'panel', { method: 'POST', body: JSON.stringify({ dispositivo, correo }), credentials: 'omit' }), d = await r.json();
+      const r = await window.squadmeetPuertas.pedir('panel', { method: 'POST', body: JSON.stringify({ dispositivo, correo }), credentials: 'omit' }), d = await r.json();
       if (r.ok) { datos = d; fallo = ''; } else { fallo = d.error === 'cuenta' ? 'cuenta' : 'red'; if (fallo === 'cuenta') datos = null; }
     } catch { fallo = 'red'; }
     cargando = false; pintar();
