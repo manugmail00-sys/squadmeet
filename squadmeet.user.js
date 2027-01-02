@@ -339,9 +339,8 @@ function iniciarSquad() {
       terminar: 'Terminar grupo',
       minimizar: 'Minimizar',
       invertir: 'Invertir tu imagen',
-      auriculares: 'Usad auriculares para que no haya eco.',
       empezarMovil: 'Ya podéis empezar: minimiza este panel (–) y pulsa Iniciar en Ome.tv.',
-      empezarPc: 'Ya podéis empezar: pulsa Iniciar en Ome.tv. Usad auriculares para que no haya eco.',
+      empezarPc: 'Ya podéis empezar: pulsa Iniciar en Ome.tv.',
       cuandoMovil: 'Cuando entren, minimiza este panel (–) y pulsa Iniciar en Ome.tv.',
       cuandoPc: 'Cuando entren, pulsa Iniciar en Ome.tv y el desconocido os verá a todos.',
       invitacionTitulo: 'Únete a mi grupo',
@@ -454,9 +453,8 @@ function iniciarSquad() {
       terminar: 'End group',
       minimizar: 'Minimize',
       invertir: 'Mirror your image',
-      auriculares: 'Use headphones to avoid echo.',
       empezarMovil: "You're ready: minimize this panel (–) and press Start on Ome.tv.",
-      empezarPc: "You're ready: press Start on Ome.tv. Use headphones to avoid echo.",
+      empezarPc: "You're ready: press Start on Ome.tv.",
       cuandoMovil: 'Once they join, minimize this panel (–) and press Start on Ome.tv.',
       cuandoPc: 'Once they join, press Start on Ome.tv and the stranger will see all of you.',
       invitacionTitulo: 'Join my group',
@@ -569,9 +567,8 @@ function iniciarSquad() {
       terminar: 'Terminer le groupe',
       minimizar: 'Réduire',
       invertir: 'Inverser ton image',
-      auriculares: 'Mettez des écouteurs pour éviter l’écho.',
       empezarMovil: 'C’est prêt : réduis ce panneau (–) et appuie sur Démarrer dans Ome.tv.',
-      empezarPc: 'C’est prêt : appuie sur Démarrer dans Ome.tv. Mettez des écouteurs pour éviter l’écho.',
+      empezarPc: 'C’est prêt : appuie sur Démarrer dans Ome.tv.',
       cuandoMovil: 'Quand ils seront là, réduis ce panneau (–) et appuie sur Démarrer dans Ome.tv.',
       cuandoPc: 'Quand ils seront là, appuie sur Démarrer dans Ome.tv : l’inconnu vous verra tous.',
       invitacionTitulo: 'Rejoins mon groupe',
@@ -684,9 +681,8 @@ function iniciarSquad() {
       terminar: 'Terminar o grupo',
       minimizar: 'Minimizar',
       invertir: 'Inverter a tua imagem',
-      auriculares: 'Usem auscultadores para não haver eco.',
       empezarMovil: 'Já podem começar: minimiza este painel (–) e carrega em Iniciar no Ome.tv.',
-      empezarPc: 'Já podem começar: carrega em Iniciar no Ome.tv. Usem auscultadores para não haver eco.',
+      empezarPc: 'Já podem começar: carrega em Iniciar no Ome.tv.',
       cuandoMovil: 'Quando entrarem, minimiza este painel (–) e carrega em Iniciar no Ome.tv.',
       cuandoPc: 'Quando entrarem, carrega em Iniciar no Ome.tv e o desconhecido vê-vos a todos.',
       invitacionTitulo: 'Entra no meu grupo',
@@ -799,9 +795,8 @@ function iniciarSquad() {
       terminar: 'Închide grupul',
       minimizar: 'Minimizează',
       invertir: 'Inversează imaginea ta',
-      auriculares: 'Folosiți căști ca să nu se audă ecou.',
       empezarMovil: 'Puteți începe: minimizează acest panou (–) și apasă Start pe Ome.tv.',
-      empezarPc: 'Puteți începe: apasă Start pe Ome.tv. Folosiți căști ca să nu se audă ecou.',
+      empezarPc: 'Puteți începe: apasă Start pe Ome.tv.',
       cuandoMovil: 'După ce intră, minimizează acest panou (–) și apasă Start pe Ome.tv.',
       cuandoPc: 'După ce intră, apasă Start pe Ome.tv și necunoscutul vă vede pe toți.',
       invitacionTitulo: 'Intră în grupul meu',
@@ -3721,7 +3716,7 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
         ${plan.pro ? bloqueChat(conectados) : bloqueTiempo()}
         ${invitados.size && volumenFunciona ? `<label class="volumen">${ICONOS.volumen}<input class="vol" type="range" min="0" max="1" step="0.05" value="${volumenAmigos}" aria-label="${esc(t.volumen)}"></label>` : ''}
         ${aviso ? `<p class="aviso">${esc(aviso)}</p>` : ''}
-        <p class="nota">${notaGrupo(conectados)}</p>
+        ${desconocido.video ? '' : `<p class="nota">${notaGrupo(conectados)}</p>`}
         <button class="boton peligro ${confirmar === 'terminar' ? 'confirmar' : ''}" data-accion="terminar">${confirmar === 'terminar' ? t.seguro : t.terminar}</button>`;
     }
     cuerpo = hojaClip() + (grupo ? '' : listaClips()) + cuerpo;
@@ -3900,7 +3895,6 @@ button:focus-visible, .campo:focus-visible, .vol:focus-visible, a:focus-visible 
 
   // Lo que toca hacer ahora, según cómo va el grupo.
   function notaGrupo(conectados) {
-    if (desconocido.video) return t.auriculares;
     if (conectados) return esMovil() ? t.empezarMovil : t.empezarPc;
     return esMovil() ? t.cuandoMovil : t.cuandoPc;
   }
